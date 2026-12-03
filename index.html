@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#080d1c">
+
 <meta name="description" content="눌러도 열받는 인터랙티브 개그 100종. 모든 것은 정상적으로 고장났습니다.">
 <title>킹받는 연구소 | GAG LAB</title>
 <style>
@@ -27,6 +27,23 @@
 @keyframes annoyShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}50%{transform:translateX(3px)}75%{transform:translateX(-2px)}}
 @media(prefers-reduced-motion:reduce){.annoy-engine.shake{animation:none}}
 </style>
+<meta name="theme-color" content="#0c1229">
+<meta name="description" content="눌러도 열받는 인터랙티브 개그 100종. 모든 것은 정상적으로 고장났습니다.">
+<meta name="application-name" content="GAG LAB">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GAG LAB">
+<meta name="format-detection" content="telephone=no">
+<meta property="og:title" content="킹받는 연구소 · GAG LAB">
+<meta property="og:description" content="눌러도 열받는 인터랙티브 개그 100종.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="./icon-512.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="stylesheet" href="./ux.css">
 </head>
 <body>
 <div class="app"><header class="topbar"><div class="brand"><span class="brand-symbol">🤡</span><span>GAG LAB <span style="color:#8e80ff">.</span></span></div><span class="tag">100% 정상적인 오류</span></header>
@@ -689,5 +706,6 @@ $('prev').onclick=()=>{const i=SECS.findIndex(([k])=>k===window.activeGag);show(
   });
 })();
 </script>
+<script src="./ux.js" defer></script>
 </body>
 </html>
