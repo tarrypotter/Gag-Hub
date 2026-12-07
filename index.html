@@ -707,5 +707,13 @@ $('prev').onclick=()=>{const i=SECS.findIndex(([k])=>k===window.activeGag);show(
 })();
 </script>
 <script src="./ux.js" defer></script>
+
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+  });
+}
+</script>
 </body>
 </html>
