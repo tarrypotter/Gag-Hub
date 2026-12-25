@@ -1,5 +1,5 @@
 /* GAG LAB service worker — offline-first shell */
-const CACHE = 'gaglab-v6';
+const CACHE = 'gaglab-v7';
 const ASSETS = [
   './',
   './index.html',
