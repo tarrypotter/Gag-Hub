@@ -4,15 +4,16 @@
 const KEY='gaglab.v2',q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),pick=a=>a[Math.floor(Math.random()*a.length)],shuf=a=>a.slice().sort(()=>Math.random()-.5);
-const S={visited:[],fav:[],exp:{},hits:0,booms:0,tests:[],days:{},made:[]};
+const S={visited:[],fav:[],exp:{},hits:0,booms:0,tests:[],days:{},made:[],lv:1,back:0,quit:0,adv:{},smash:0};
 try{const r=JSON.parse(localStorage.getItem(KEY)||'{}');if(r&&typeof r==='object')Object.assign(S,r);}catch(e){}
 for(const k of ['visited','fav','tests','made'])if(!Array.isArray(S[k]))S[k]=[];
-for(const k of ['exp','days'])if(!S[k]||typeof S[k]!=='object')S[k]={};
+S.lv=[0,1,2].includes(S.lv)?S.lv:1;for(const k of ['exp','days','adv'])if(!S[k]||typeof S[k]!=='object')S[k]={};
 let saveT=0;const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}},saveSoon=()=>{clearTimeout(saveT);saveT=setTimeout(save,400);};
 addEventListener('pagehide',save);
 const buzz=p=>{try{if(localStorage.getItem('gaglab.buzz')!=='off'&&navigator.vibrate)navigator.vibrate(p);}catch(e){}};
 const ID=new Set(SECS.map(s=>s[0])),nameOf=id=>(SECS.find(s=>s[0]===id)||['',''])[1],EX=id=>EXPS.find(e=>e.id===id);
 const day=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const LV=['순한맛','매운맛','지옥맛'],bk=l=>l?'b'+l:'best',bestOf=id=>{const r=S.exp[id];return r&&r[bk(S.lv)];};
 const sec=t=>t>=60?`${Math.floor(t/60)}분 ${Math.floor(t%60)}초`:`${t.toFixed(1)}초`;
 
 /* ---------- 그림 ---------- */
@@ -59,7 +60,7 @@ addEventListener('popstate',e=>{
 });
 function fromHash(){const m=location.hash.match(/^#(g|x|q)=(.+)$/);if(!m)return null;if(m[1]==='g'&&ID.has(m[2]))return {v:'g',id:m[2]};if(m[1]==='x'&&EX(m[2]))return {v:'x',id:m[2]};if(m[1]==='q'&&unpack(m[2]))return {v:'q',id:m[2]};return null;}
 function render(s){
-  stopExp();cur={v:s.v,tab:s.tab||'lab',id:s.id};const home=s.v==='home';
+  stopExp();calmBo();cur={v:s.v,tab:s.tab||'lab',id:s.id};const home=s.v==='home';
   document.body.classList.toggle('inroom',!home);q('#room').hidden=home;q('#home').hidden=!home;
   if(!home&&s.v!=='t')test=null;
   if(home){window.activeGag=null;drawHome(cur.tab);scrollTo(0,homeY[cur.tab]||0);document.title='킹받는 연구소';}
@@ -68,18 +69,21 @@ function render(s){
 }
 
 /* ---------- 실험실 ---------- */
-const todayX=()=>{const d=new Date();return EXPS[Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)%EXPS.length];};
+const DAY=EXPS.filter(e=>!e.long&&e.id!=='run'),todayX=()=>{const d=new Date();return DAY[Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)%DAY.length];};
 function streak(){let n=0,d=new Date();if(!S.days[day(d)])d.setDate(d.getDate()-1);while(S.days[day(d)]){n++;d.setDate(d.getDate()-1);}return n;}
-const xCard=e=>{const r=S.exp[e.id];return `<button type="button" class="xc ${r&&r.n?'ok':''}" data-x="${e.id}">${svg(e.ic)}<b>${e.t}</b><span>${e.d}</span><em>${r&&r.best?sec(r.best):'아직 못 끝냄'}</em></button>`;};
+const xCard=e=>{const r=S.exp[e.id];return `<button type="button" class="xc ${e.hell?'hl':''} ${bestOf(e.id)?'ok':''}" data-x="${e.id}">${svg(e.ic)}<b>${e.t}</b><span>${e.d}</span><em>${bestOf(e.id)?sec(bestOf(e.id)):e.long&&S.adv['tower'+S.lv]&&S.adv['tower'+S.lv].m?`최고 ${S.adv['tower'+S.lv].m}m`:r&&r.f?`${r.f}번 실패`:'아직 못 끝냄'}</em></button>`;};
 let fq='',fc='all';
 function drawHome(tab){
   const h=q('#home');h.dataset.tab=tab;
   if(tab==='lab'){
-    const t=todayX(),dn=S.days[day()],k=streak(),cl=EXPS.filter(e=>S.exp[e.id]&&S.exp[e.id].n).length,left=SECS.filter(s=>!S.visited.includes(s[0])).length;
+    const t=todayX(),dn=S.days[day()],k=streak(),HX=EXPS.filter(e=>e.hell),MX=EXPS.filter(e=>!e.hell),dc=a=>a.filter(e=>bestOf(e.id)).length,left=SECS.filter(s=>!S.visited.includes(s[0])).length;
     h.innerHTML=`<header class="hd"><h1>킹받는 연구소</h1></header>
     <div class="top2"><button type="button" class="hero" data-a="test">${face(2)}<div><b>인내심 검사</b><span>일곱 가지를 견디면 판정서가 나와요</span></div><i class="stamp">${S.tests[0]?S.tests[0].s+'점':'미검사'}</i></button>
     <button type="button" class="today" data-x="${t.id}">${svg(t.ic)}<div><small>오늘의 실험${k?` · ${k}일째 참는 중`:''}</small><b>${t.t}</b></div><em>${dn?'완료':'하기'}</em></button></div>
-    <h2 class="h">정말로 끝낼 수 있는 실험 <small>${cl} / ${EXPS.length}</small></h2><div class="xg">${EXPS.map(xCard).join('')}</div>
+    <div class="lvs" role="group" aria-label="맵기">${LV.map((n,i)=>`<button type="button" data-lv="${i}" aria-pressed="${S.lv===i}"><b>${n}</b><span>${['방해 없음','다 와서 무너짐','사람이 할 짓이 아님'][i]}</span></button>`).join('')}</div>
+    <h2 class="h">지옥 실험 <small>${dc(HX)} / ${HX.length}</small></h2><div class="xg">${HX.map(xCard).join('')}</div>
+    <h2 class="h">생활 실험 <small>${dc(MX)} / ${MX.length}</small></h2><div class="xg">${MX.map(xCard).join('')}</div>
+    <h2 class="h">화풀이</h2><button type="button" class="mk" data-a="smash">${svg('<path d="M6 9V4h12v5M6 17H4V9h16v8h-2M8 14h8v6H8z"/>')}<div><b>프린터 부수기</b><span>용지 걸림 한 번에 주먹 한 번. ${S.smash?`지금까지 ${S.smash}대`:'혈압이 내려가요'}</span></div></button>
     <h2 class="h">친구 괴롭히기</h2><button type="button" class="mk" data-a="make">${svg('<path d="M4 5h16v11H9l-5 4zM9 10.500h6"/>')}<div><b>거절할 수 없는 질문 만들기</b><span>'아니요'를 누르려고 하면 도망갑니다. 링크로 보내세요</span></div></button>
     <h2 class="h">눌러도 소용없는 서류 100장</h2><div class="xg s">${shuf(SECS.filter(s=>!S.visited.includes(s[0])).concat(SECS)).slice(0,4).filter((s,i,a)=>a.indexOf(s)===i).map(fCard).join('')}</div><button type="button" class="b wide" data-a="rnd">${left?`안 본 서류 ${left}장 가운데 아무거나`:'아무거나 한 장'}</button>`;
   }else if(tab==='files'){
@@ -97,26 +101,26 @@ function drawFiles(){const t=fq.trim().toLowerCase(),L=SECS.filter(s=>(fc==='all
 const GR=[[90,'돌부처급','화를 어디에 두고 오셨나요'],[75,'잘 참는 사람','속으로는 세 번 욕했습니다'],[55,'보통 사람','건강하게 화가 납니다'],[35,'빨리 끓는 사람','양은냄비와 비슷합니다'],[0,'이미 끓은 사람','휴대폰은 무사한가요']];
 const grade=s=>GR.find(g=>s>=g[0]);
 function drawMe(h){
-  const t=S.tests[0],best=S.tests.reduce((a,x)=>Math.max(a,x.s),0),xs=EXPS.filter(e=>S.exp[e.id]&&S.exp[e.id].best);
-  h.innerHTML=`<header class="hd"><h1>판정서</h1></header><div class="me"><section class="paper">${t?`<small>${t.d} 검사</small><h2>${grade(t.s)[1]}</h2><p>${grade(t.s)[2]}</p><div class="big2">${t.s}<i>점</i></div>`:`<h2>아직 검사하지 않음</h2><p>인내심 검사를 받으면 여기에 도장이 찍혀요</p>`}<dl><div><dt>본 서류</dt><dd>${S.visited.length} / 100</dd></div><div><dt>끝낸 실험</dt><dd>${xs.length} / ${EXPS.length}</dd></div><div><dt>킹받은 횟수</dt><dd>${S.hits.toLocaleString()}</dd></div><div><dt>혈압계 터뜨림</dt><dd>${S.booms}</dd></div></dl>${t?'<i class="seal">킹받음<br>확인</i>':''}</section>
+  const t=S.tests[0],best=S.tests.reduce((a,x)=>Math.max(a,x.s),0),xs=EXPS.filter(e=>S.exp[e.id]&&S.exp[e.id].n);
+  h.innerHTML=`<header class="hd"><h1>판정서</h1></header><div class="me"><section class="paper">${t?`<small>${t.d} 검사</small><h2>${grade(t.s)[1]}</h2><p>${grade(t.s)[2]}</p><div class="big2">${t.s}<i>점</i></div>`:`<h2>아직 검사하지 않음</h2><p>인내심 검사를 받으면 여기에 도장이 찍혀요</p>`}<dl><div><dt>본 서류</dt><dd>${S.visited.length} / 100</dd></div><div><dt>끝낸 실험</dt><dd>${xs.length} / ${EXPS.length}</dd></div><div><dt>킹받은 횟수</dt><dd>${S.hits.toLocaleString()}</dd></div><div><dt>혈압계 터뜨림</dt><dd>${S.booms}</dd></div><div><dt>수포로 돌아감</dt><dd>${S.back.toLocaleString()}</dd></div><div><dt>포기</dt><dd>${S.quit}</dd></div></dl>${t?'<i class="seal">킹받음<br>확인</i>':''}</section>
   <div class="row2">${t?`<button type="button" class="b" data-a="card">그림으로 보내기</button>`:''}<button type="button" class="b hot" data-a="test">${t?'다시 검사받기':'검사받기'}</button></div>
   ${S.tests.length>1?`<h2 class="h">지난 검사 <small>최고 ${best}점</small></h2><ul class="ls">${S.tests.slice(0,10).map(x=>`<li><span>${x.d}</span><b>${grade(x.s)[1]}</b><em>${x.s}점</em></li>`).join('')}</ul>`:''}
-  <h2 class="h">실험 기록</h2>${xs.length?`<ul class="ls">${xs.map(e=>`<li><span>${e.t}</span><b>${S.exp[e.id].n}번 끝냄</b><em>${sec(S.exp[e.id].best)}</em></li>`).join('')}</ul>`:'<p class="none">끝낸 실험의 가장 빠른 시간이 여기에 남아요.</p>'}
-  <h2 class="h">설정</h2><div class="set"><div><span>화면</span><div class="seg">${[['auto','기기대로'],['light','밝게'],['dark','어둡게']].map(([k,n])=>`<button type="button" data-th="${k}" aria-pressed="${(localStorage.getItem('gaglab.theme')||'auto')===k}">${n}</button>`).join('')}</div></div>${navigator.vibrate?`<div><span>진동</span><div class="seg"><button type="button" data-bz="on" aria-pressed="${localStorage.getItem('gaglab.buzz')!=='off'}">켜기</button><button type="button" data-bz="off" aria-pressed="${localStorage.getItem('gaglab.buzz')==='off'}">끄기</button></div></div>`:''}${inst?'<button type="button" data-a="inst"><span>앱으로 설치</span></button>':''}<button type="button" data-a="wipe"><span>기록 모두 지우기</span></button></div></div>`;
+  <h2 class="h">실험 기록</h2>${xs.length?`<ul class="ls">${xs.map(e=>`<li><span>${e.t}</span><b>${S.exp[e.id].n}번 끝냄</b><em>${[2,1,0].filter(l=>S.exp[e.id][bk(l)]).slice(0,1).map(l=>`${l?LV[l]+' ':''}${sec(S.exp[e.id][bk(l)])}`)[0]||''}</em></li>`).join('')}</ul>`:'<p class="none">끝낸 실험의 가장 빠른 시간이 여기에 남아요.</p>'}
+  <h2 class="h">설정</h2><div class="set"><div><span>화면</span><div class="seg">${[['auto','기기대로'],['light','밝게'],['dark','어둡게']].map(([k,n])=>`<button type="button" data-th="${k}" aria-pressed="${(localStorage.getItem('gaglab.theme')||'auto')===k}">${n}</button>`).join('')}</div></div>${navigator.vibrate?`<div><span>진동</span><div class="seg"><button type="button" data-bz="on" aria-pressed="${localStorage.getItem('gaglab.buzz')!=='off'}">켜기</button><button type="button" data-bz="off" aria-pressed="${localStorage.getItem('gaglab.buzz')==='off'}">끄기</button></div></div>`:''}<div><span>모기 소리</span><div class="seg"><button type="button" data-sd="on" aria-pressed="${localStorage.getItem('gaglab.sound')!=='off'}">켜기</button><button type="button" data-sd="off" aria-pressed="${localStorage.getItem('gaglab.sound')==='off'}">끄기</button></div></div>${inst?'<button type="button" data-a="inst"><span>앱으로 설치</span></button>':''}<button type="button" data-a="wipe"><span>기록 모두 지우기</span></button></div></div>`;
 }
 function setTheme(k){try{k==='auto'?localStorage.removeItem('gaglab.theme'):localStorage.setItem('gaglab.theme',k);}catch(e){}const d=k==='dark'||(k==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';q('meta[name=theme-color]').content=d?'#191b20':'#f3efe4';}
 try{matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{if(!localStorage.getItem('gaglab.theme'))setTheme('auto');});}catch(e){}
 
 /* ---------- 방 ---------- */
 let xs=null;
-function stopExp(){if(xs){xs.on=false;cancelAnimationFrame(xs.raf);xs.to.forEach(clearTimeout);xs=null;}q('#exp').innerHTML='';}
+function stopExp(){if(xs){xs.on=false;cancelAnimationFrame(xs.raf);xs.to.forEach(clearTimeout);xs.end.forEach(f=>f());xs=null;}q('#exp').innerHTML='';}
 function room(s){
   const g=s.v==='g'||(s.v==='t'&&test&&test.seq[test.i]&&test.seq[test.i][0]==='g'),st=s.v==='t'&&test?test.seq[test.i]:[s.v,s.id];
-  q('#gags').hidden=!g;q('#exp').hidden=g;q('#rf').hidden=s.v!=='g';q('#favb').hidden=s.v!=='g';q('#room [data-a=share]').hidden=s.v==='t'||s.v==='q';q('#gauge').hidden=s.v==='q';q('#room').dataset.v=s.v;paintBp();
+  q('#gags').hidden=!g;q('#exp').hidden=g;q('#rf').hidden=s.v!=='g';q('#favb').hidden=s.v!=='g';q('#room [data-a=share]').hidden=s.v==='t'||s.v==='q';q('#gauge').hidden=s.v==='q';calmBo();q('#room').dataset.v=s.v;paintBp();
   if(s.v==='q'){q('#rno').textContent='';q('#rname').textContent='질문이 도착했어요';return ask(s.id);}
   if(s.v==='t'&&!test){q('#rno').textContent='';q('#rname').textContent='인내심 검사';q('#gags').hidden=true;return go({v:'home',tab:'me'},1);}
   if(s.v==='t'&&test.done)return testEnd();
-  q('#rno').textContent=s.v==='t'?`인내심 검사 ${test.i+1} / ${test.seq.length}`:g?`서류 ${SECS.findIndex(x=>x[0]===st[1])+1}호 · ${CN[catOf[st[1]]]}`:'실험';
+  q('#rno').textContent=s.v==='t'?`인내심 검사 ${test.i+1} / ${test.seq.length}`:g?`서류 ${SECS.findIndex(x=>x[0]===st[1])+1}호 · ${CN[catOf[st[1]]]}`:`${LV[S.lv]} 실험`;
   if(g){openGag(st[1]);}
   else{q('#rname').textContent=EX(st[1]).t;runExp(EX(st[1]));}
   document.title=q('#rname').textContent+' · 킹받는 연구소';
@@ -124,23 +128,26 @@ function room(s){
 }
 function openGag(id){window.activeGag=id;qa('#gags .sec').forEach(x=>x.classList.toggle('on',x.id==='s-'+id));q('#rname').textContent=nameOf(id);const f=S.fav.includes(id);q('#favb').setAttribute('aria-pressed',f);if(!S.visited.includes(id)){S.visited.push(id);saveSoon();}}
 function drawSide(s,id){let a=q('#side');if(!a){a=document.createElement('aside');a.id='side';q('#room').appendChild(a);}a.hidden=s.v==='t';if(s.v==='t')return;
-  a.innerHTML=s.v==='x'?`<h2>다른 실험</h2>${EXPS.map(e=>`<button type="button" data-x="${e.id}" aria-current="${e.id===id}">${svg(e.ic)}<span>${e.t}</span><em>${S.exp[e.id]&&S.exp[e.id].best?sec(S.exp[e.id].best):''}</em></button>`).join('')}`:`<h2>서류 목록</h2>${SECS.map(x=>`<button type="button" data-g="${x[0]}" aria-current="${x[0]===id}" class="${S.visited.includes(x[0])?'seen':''}">${svg(I[catOf[x[0]]])}<span>${x[1]}</span></button>`).join('')}`;
+  a.innerHTML=s.v==='x'?`<h2>다른 실험</h2>${EXPS.map(e=>`<button type="button" data-x="${e.id}" aria-current="${e.id===id}">${svg(e.ic)}<span>${e.t}</span><em>${bestOf(e.id)?sec(bestOf(e.id)):''}</em></button>`).join('')}`:`<h2>서류 목록</h2>${SECS.map(x=>`<button type="button" data-g="${x[0]}" aria-current="${x[0]===id}" class="${S.visited.includes(x[0])?'seen':''}">${svg(I[catOf[x[0]]])}<span>${x[1]}</span></button>`).join('')}`;
   const c=a.querySelector('[aria-current=true]');if(c)a.scrollTop=Math.max(0,c.offsetTop-140);}
 
 /* ---------- 실험 돌리기 ---------- */
 function runExp(e){
-  stopExp();const x=xs={on:true,to:[],raf:0,tick:[],t:0,r:0,last:0},b=q('#exp');
-  b.innerHTML='<div class="eh"><span data-h></span><time>0.0초</time></div><div class="eb" data-e="'+e.id+'"></div><p class="say" aria-live="polite"></p>';
+  stopExp();const x=xs={on:true,to:[],raf:0,tick:[],end:[],t:0,r:0,f:0,last:0,e},b=q('#exp');
+  b.innerHTML='<div class="eh"><span data-h></span><time>0.0초</time></div><div class="eb" data-e="'+e.id+'"></div><p class="say" aria-live="polite"></p><p class="nag" hidden></p><button type="button" class="gv" data-a="give" hidden>포기하기</button>';
   const say=b.querySelector('.say'),hd=b.querySelector('[data-h]'),tm=b.querySelector('time');hd.textContent=e.d;
-  const api={win(){if(!x.on)return;x.on=false;buzz(30);setTimeout(()=>won(e,x),420);b.classList.add('won');setTimeout(()=>b.classList.remove('won'),420);},rage(n){if(!x.on)return;x.r+=n;rage(n*.8);buzz(12);const p=b.querySelector('.eb');p.classList.remove('shk');void p.offsetWidth;p.classList.add('shk');},say(s){say.textContent=s;say.classList.remove('nw');void say.offsetWidth;say.classList.add('nw');},head(s){hd.textContent=s;},tick(f){x.tick.push(f);},later(f,ms){const i=setTimeout(()=>{if(xs===x)f();},ms);x.to.push(i);return i;}};
+  const api={lv:S.lv,time(v){x.t=v;},now:()=>x.t,end(f){x.end.push(f);},save:k=>S.adv[k]||(S.adv[k]={}),store:saveSoon,sound:()=>localStorage.getItem('gaglab.sound')!=='off',
+    fail(m,n){if(!x.on)return;x.f++;S.back++;const r=S.exp[e.id]||(S.exp[e.id]={n:0});r.f=(r.f||0)+1;api.rage(n||6);api.say(m);if(x.f>=3&&cur.v==='x')b.querySelector('.gv').hidden=false;if(x.f%4===2)nag(x.f);},
+    win(){if(!x.on)return;x.on=false;buzz(30);setTimeout(()=>won(e,x),420);b.classList.add('won');setTimeout(()=>b.classList.remove('won'),420);},rage(n){if(!x.on)return;x.r+=n;rage(n*.8);buzz(12);const p=b.querySelector('.eb');p.classList.remove('shk');void p.offsetWidth;p.classList.add('shk');},say(s){say.textContent=s;say.classList.remove('nw');void say.offsetWidth;say.classList.add('nw');},head(s){hd.textContent=s;},tick(f){x.tick.push(f);},later(f,ms){const i=setTimeout(()=>{if(xs===x)f();},ms);x.to.push(i);return i;}};
   e.mount(b.querySelector('.eb'),api);
   const loop=n=>{if(xs!==x||!x.on)return;const dt=x.last?Math.min(.1,(n-x.last)/1000):0;x.last=n;if(!document.hidden&&!sheetOn){x.t+=dt;x.tick.forEach(f=>f(dt));if(x.on)tm.textContent=x.t.toFixed(1)+'초';}x.raf=requestAnimationFrame(loop);};x.raf=requestAnimationFrame(loop);window.__exp=x;
 }
 function won(e,x){
-  if(xs!==x)return;const r=S.exp[e.id]||(S.exp[e.id]={n:0}),nw=!r.best||x.t<r.best,old=r.best;r.n++;if(nw)r.best=+x.t.toFixed(1);if(e===todayX())S.days[day()]=e.id;save();
+  if(xs!==x)return;calmBo();const K=bk(S.lv),r=S.exp[e.id]||(S.exp[e.id]={n:0}),nw=!r[K]||x.t<r[K],old=r[K];r.n++;if(nw)r[K]=+x.t.toFixed(1);if(e===todayX())S.days[day()]=e.id;save();
   if(test&&cur.v==='t')return testNext();
-  const i=EXPS.indexOf(e),n=EXPS.slice(i+1).concat(EXPS.slice(0,i)).find(y=>!S.exp[y.id])||EXPS[(i+1)%EXPS.length];
-  q('#exp').innerHTML=`<div class="res"><i class="seal">통과<br>인정</i><h2>${e.t}</h2><div class="big2">${sec(x.t)}</div><p>${nw?(old?`가장 빠른 기록이에요. 전에는 ${sec(old)}`:'처음으로 끝냈어요'):`가장 빠른 기록은 ${sec(r.best)}`} · 킹받음 ${Math.round(x.r)}</p><div class="row2"><button type="button" class="b" data-a="again">다시 하기</button><button type="button" class="b" data-a="xshare">친구에게 시키기</button></div><button type="button" class="b hot wide" data-x="${n.id}">다음 실험, ${n.t}</button></div>`;
+  if(S.lv)return stampIt(()=>result());result();
+  function result(){const i=EXPS.indexOf(e),n=EXPS.slice(i+1).concat(EXPS.slice(0,i)).find(y=>!bestOf(y.id))||EXPS[(i+1)%EXPS.length];
+  q('#exp').innerHTML=`<div class="res"><i class="seal">통과<br>인정</i><h2>${e.t}</h2><div class="big2">${sec(x.t)}</div><p>${nw?(old?`가장 빠른 기록이에요. 전에는 ${sec(old)}`:'처음으로 끝냈어요'):`가장 빠른 기록은 ${sec(r[K])}`} · 실패 ${x.f}번</p><div class="row2"><button type="button" class="b" data-a="again">다시 하기</button><button type="button" class="b" data-a="xshare">친구에게 시키기</button></div><button type="button" class="b hot wide" data-x="${n.id}">다음 실험, ${n.t}</button></div>`;}
 }
 
 /* ---------- 개그의 단추가 부리는 심술 ---------- */
@@ -157,14 +164,15 @@ const QUIRK=[
 const cnt={};
 window.gagHit=(id)=>{rage(1.6+Math.random()*1.8);buzz(8);cnt[id]=(cnt[id]||0)+1;
   if(!PLAIN.has(id)){const s=q('#s-'+id),p=s.querySelector('.panel'),b=p.querySelector('.btns'),t=document.activeElement&&b&&b.contains(document.activeElement)?document.activeElement:lastBtn&&b&&b.contains(lastBtn)?lastBtn:b&&b.querySelector('button');if(b&&t)QUIRK[SECS.findIndex(x=>x[0]===id)%QUIRK.length](b,t,cnt[id],p);}
+  if(S.lv&&!PLAIN.has(id)&&cnt[id]>3)QUIRK[(SECS.findIndex(x=>x[0]===id)+3)%QUIRK.length](q('#s-'+id+' .btns'),lastBtn&&lastBtn.closest('#s-'+id+' .btns')?lastBtn:q('#s-'+id+' .btns button'),cnt[id],q('#s-'+id+' .panel'));
   if(test&&cur.v==='t'&&test.seq[test.i][0]==='g'){test.k++;drawNeed();}};
 let lastBtn=null;document.addEventListener('pointerdown',e=>{lastBtn=e.target.closest&&e.target.closest('button');},true);
 
 /* ---------- 인내심 검사 ---------- */
-function startTest(){const gs=shuf(SECS.filter(s=>!PLAIN.has(s[0]))).slice(0,4),es=shuf(['usb','tape','robot9','cannon','hundred','phone','popup','line3','birth']).slice(0,3);
+function startTest(){const gs=shuf(SECS.filter(s=>!PLAIN.has(s[0]))).slice(0,4),es=shuf(['usb','tape','robot9','cannon','hundred','phone','popup','line3','birth','count','ten','cancel','sticker','mosq','pairs']).slice(0,3);
   test={seq:[0,1,2,3,4,5,6].map(i=>i%2?['x',es[(i-1)/2]]:['g',gs[i/2][0]]),i:0,k:0,r:0,t0:Date.now(),done:false};bp=110;go({v:'t'});drawNeed();}
 function drawNeed(){let n=q('#need');if(!n){n=document.createElement('div');n.id='need';q('#stage').appendChild(n);}const on=test&&cur.v==='t'&&!test.done&&test.seq[test.i][0]==='g';n.hidden=!on;if(!on)return;const l=5-test.k;n.innerHTML=l>0?`<p>${l}번 더 눌러야 다음으로 넘어가요</p>`:'<button type="button" class="b hot wide" data-a="tnext">다음 검사</button>';}
-function testNext(){if(!test)return;test.i++;test.k=0;if(test.i>=test.seq.length){test.done=true;const min=(Date.now()-test.t0)/60000;test.s=Math.round(clamp(100-test.r*.22-Math.max(0,min-3)*4,3,100));S.tests.unshift({s:test.s,d:day(),m:+min.toFixed(1)});S.tests.length=Math.min(30,S.tests.length);save();}render({v:'t'});drawNeed();}
+function testNext(){if(!test)return;test.i++;test.k=0;if(test.i>=test.seq.length){test.done=true;const min=(Date.now()-test.t0)/60000;test.s=Math.round(clamp(100-test.r*[.22,.15,.12][S.lv]-Math.max(0,min-3)*4,3,100));S.tests.unshift({s:test.s,d:day(),m:+min.toFixed(1)});S.tests.length=Math.min(30,S.tests.length);save();}render({v:'t'});drawNeed();}
 function askQuit(){sheet('<h2>검사를 그만둘까요?</h2><p>여기까지 참은 것도 기록에는 안 남아요.</p><div class="row2"><button type="button" class="b" data-a="quit">그만두기</button><button type="button" class="b hot" data-a="close">계속 참기</button></div>');}
 function testEnd(){const g=grade(test.s);q('#gags').hidden=true;q('#exp').hidden=false;q('#rno').textContent='인내심 검사';q('#rname').textContent='결과';q('#side')&&(q('#side').hidden=true);q('#exp').innerHTML=`<div class="res"><i class="seal">킹받음<br>확인</i><small>귀하의 인내심은</small><h2>${g[1]}</h2><div class="big2">${test.s}<i>점</i></div><p>${g[2]}</p><div class="row2"><button type="button" class="b" data-a="test">다시 검사</button><button type="button" class="b hot" data-a="card">그림으로 보내기</button></div><button type="button" class="b wide" data-a="tome">판정서 보기</button></div>`;}
 
@@ -176,7 +184,7 @@ async function card(){
   x.fillStyle='#23304d';x.textAlign='center';x.font='88px '+D;x.fillText('인내심 판정서',540,220);x.font='600 34px '+F;x.fillText('킹받는 연구소',540,282);
   x.beginPath();x.moveTo(150,330);x.lineTo(930,330);x.stroke();x.font='600 40px '+F;x.fillText('위 사람의 인내심은',540,430);x.font='116px '+D;x.fillStyle='#c93a2b';x.fillText(g[1],540,570);
   x.fillStyle='#23304d';x.font='200px '+D;x.fillText(String(t.s),500,800);const w=x.measureText(String(t.s)).width;x.font='600 48px '+F;x.textAlign='left';x.fillText('점',500+w/2+18,800);x.textAlign='center';x.font='600 42px '+F;x.fillText(g[2],540,890);
-  x.font='500 34px '+F;[['본 서류',S.visited.length+' / 100'],['끝낸 실험',EXPS.filter(e=>S.exp[e.id]&&S.exp[e.id].n).length+' / '+EXPS.length],['킹받은 횟수',S.hits.toLocaleString()+'번']].forEach(([a,b],i)=>{const y=990+i*62;x.textAlign='left';x.fillText(a,190,y);x.textAlign='right';x.fillText(b,660,y);});
+  x.font='500 34px '+F;[['본 서류',S.visited.length+' / 100'],['끝낸 실험',EXPS.filter(e=>S.exp[e.id]&&S.exp[e.id].n).length+' / '+EXPS.length],['수포로 돌아간 횟수',S.back.toLocaleString()+'번']].forEach(([a,b],i)=>{const y=990+i*62;x.textAlign='left';x.fillText(a,190,y);x.textAlign='right';x.fillText(b,660,y);});
   x.textAlign='left';x.fillText(t.d.replace(/-/g,'. '),190,1210);
   x.save();x.translate(830,1080);x.rotate(-.2);x.strokeStyle=x.fillStyle='#c93a2b';x.globalAlpha=.86;x.lineWidth=10;x.beginPath();x.arc(0,0,118,0,7);x.stroke();x.lineWidth=3;x.beginPath();x.arc(0,0,100,0,7);x.stroke();x.textAlign='center';x.font='58px '+D;x.fillText('킹받음',0,-4);x.fillText('확인',0,60);x.restore();
   c.toBlob(async b=>{const f=new File([b],'인내심 판정서.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[f]});}catch(e){}return;}const u=URL.createObjectURL(b);sheet(`<h2>인내심 판정서</h2><img class="pv" alt="인내심 판정서" src="${u}"><div class="row2"><button type="button" class="b" data-a="close">닫기</button><a class="b hot" download="인내심 판정서.png" href="${u}">그림 저장</a></div>`,()=>setTimeout(()=>URL.revokeObjectURL(u),1500));},'image/png');
@@ -203,20 +211,48 @@ function ask(id){
 function share(text,url){if(navigator.share&&matchMedia('(pointer:coarse)').matches){navigator.share({title:'킹받는 연구소',text,url}).catch(()=>{});return;}
   const ok=()=>toast('링크를 복사했어요'),no=()=>sheet(`<h2>이 주소를 보내세요</h2><input class="field" readonly value="${esc(url)}" onfocus="this.select()"><button type="button" class="b wide" data-a="close">닫기</button>`);
   if(navigator.clipboard)navigator.clipboard.writeText(url).then(ok,no);else no();}
-function shareCur(){if(cur.v==='g')share(nameOf(cur.id)+' 한번 써 보세요',base()+'#g='+cur.id);else if(cur.v==='x'){const r=S.exp[cur.id];share(r&&r.best?`${EX(cur.id).t}, 저는 ${sec(r.best)} 걸렸어요`:`${EX(cur.id).t}, 끝낼 수 있어요?`,base()+'#x='+cur.id);}}
+function shareCur(){if(cur.v==='g')share(nameOf(cur.id)+' 한번 써 보세요',base()+'#g='+cur.id);else if(cur.v==='x'){const r=S.exp[cur.id];share(r&&bestOf(cur.id)?`${EX(cur.id).t} ${LV[S.lv]}, 저는 ${sec(bestOf(cur.id))} 걸렸어요`:`${EX(cur.id).t}, 끝낼 수 있어요?`,base()+'#x='+cur.id);}}
+
+/* ---------- 연구원의 한마디, 포기, 도장 ---------- */
+const NAG=[['괜찮아요. 처음엔 다들 그래요','천천히 하세요. 시간은 많으시잖아요','거의 다 왔었는데요. 거의요'],['방금 건 저도 했을 것 같은데요','혹시 일부러 그러시는 건가요?','손가락이 문제일까요, 마음이 문제일까요','한 번만 더 하면 될 것 같죠? 저도 그렇게 말했었어요'],['다른 분들은 진작에 끄셨어요','이쯤 되면 실험은 제가 받는 기분이에요','휴대폰은 잘못이 없어요. 내려놓으세요','오늘 다른 계획은 없으셨어요?','표정이 안 보여도 보이는 것 같아요']];
+let ng=0;function nag(f){const p=q('#exp .nag');if(!p)return;p.innerHTML=face(1)+`<span>${pick(NAG[f<6?0:f<15?1:2])}</span>`;p.hidden=false;clearTimeout(ng);ng=setTimeout(()=>{p.hidden=true;},5200);}
+function give(){const x=xs;if(!x||!x.on)return;sheet(`<h2>포기할까요?</h2><p>${x.f}번 실패했고 ${sec(x.t)} 걸렸어요. 다음 판에 될 수도 있었지만요.</p><div class="row2"><button type="button" class="b" data-a="give2">포기</button><button type="button" class="b hot" data-a="close">한 번만 더</button></div>`);}
+function give2(){const x=xs;closeSheet(()=>{if(!x||xs!==x)return;const e=x.e,t=x.t,f=x.f;S.quit++;save();stopExp();calmBo();q('#exp').innerHTML=`<div class="res"><i class="seal">포기<br>확인</i><h2>${e.t}</h2><div class="big2">${sec(t)}</div><p>만에 포기하셨어요. 실패 ${f}번, 지금까지 포기 ${S.quit}번</p><div class="row2"><button type="button" class="b" data-a="back">나가기</button><button type="button" class="b hot" data-a="again">포기를 포기하기</button></div></div>`;});}
+let stT=0;function stampIt(done){const need=[0,1.6,2.8][S.lv];let h=0,on=false,n=0,last=0;q('#exp').innerHTML='<div class="res stp"><h2>도장만 찍으면 끝나요</h2><p>빨간 도장을 꾹 누르고 계세요</p><button type="button" class="stb" aria-label="도장 찍기">통과<br>인정</button><p class="say"></p></div>';const b=q('.stb'),s=q('.stp .say'),me={};stampIt.me=me;
+  const up=()=>{if(!on)return;on=false;b.style.scale=1;b.style.setProperty('--p',0);if(h<need){n++;rage(5);s.textContent=h>need*.75?pick(['조금만 더 누르시지','거의 찍혔는데 번졌어요']):pick(['살짝 찍혔어요. 다시요','도장은 꾹 찍어야 해요']);}h=0;};
+  const dn=e=>{if(e&&e.cancelable)e.preventDefault();on=true;h=0;last=performance.now();loop();};
+  const loop=()=>{if(!on||stampIt.me!==me||!b.isConnected)return;const w=performance.now();h+=(w-last)/1000;last=w;b.style.scale=1-Math.min(.16,h/need*.16);b.style.setProperty('--p',Math.min(1,h/need));if(h>=need){on=false;buzz([30,30,60]);return done();}requestAnimationFrame(loop);};
+  b.addEventListener('pointerdown',dn);for(const k of['pointerup','pointercancel','pointerleave'])b.addEventListener(k,up);b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat)dn(e);});b.addEventListener('keyup',up);window.__stamp=done;}
+
+/* ---------- 끼어들기 ---------- */
+const MSG=['잘 되고 있어요? 소리가 들려서요','그거 아까 다른 분은 한 번에 하셨어요','지금 하시는 거 말고 다른 것도 재밌어요','혹시 손 씻으셨어요? 화면이 미끄러워서요','중요한 알림은 아니에요. 그냥 떠 봤어요','이 알림을 닫으면 다음 알림이 와요','커피 드실래요? 저는 마셨어요','집중하시는데 죄송해요. 별일은 아니에요','방금 그 부분, 원래 더 쉬웠어요'];
+let boIn=14;function calmBo(){qa('.bo,.bn,.flyb').forEach(x=>x.remove());q('#stage').classList.remove('tilt','flip','dimm');boIn=[1e9,12+Math.random()*10,6+Math.random()*7][S.lv];}
+function bother(kind){const rm=q('#room'),ex=xs&&xs.on?xs.e:null,quiet=ex&&ex.q,k=kind||pick(quiet?['banner','banner','fly']:['banner','still','net','fly','dim',S.lv===2?'flip':'tilt']);
+  const put=(c,h)=>{const d=document.createElement('div');d.className=c;d.innerHTML=h;rm.appendChild(d);return d;};
+  if(k==='banner'){const d=put('bn',`${face(0)}<div><b>연구원</b><span>${pick(MSG)}</span></div><button type="button" aria-label="닫기">×</button>`);d.querySelector('button').onclick=()=>{d.remove();rage(2);};setTimeout(()=>d.remove(),quiet?3200:6500);}
+  else if(k==='still'){const d=put('bo','<div><b>아직 계신가요?</b><p>10초 동안 웃지 않으셔서요</p><div class="row2"><button type="button" class="b">아니요</button><button type="button" class="b">네</button></div></div>');const bs=d.querySelectorAll('button');rage(3);bs[1].onclick=()=>d.remove();bs[0].onclick=()=>{d.querySelector('b').textContent='그럼 누가 누르셨어요?';d.querySelector('p').textContent='다시 여쭤볼게요';bs[0].textContent='네';bs[1].textContent='저요';bs[0].onclick=()=>{rage(3);bs[0].textContent='그게 저예요';bs[0].onclick=()=>d.remove();};};}
+  else if(k==='net'){const d=put('bo','<div><b>다시 연결하는 중</b><p data-p>1%</p><div class="ld"><i></i></div></div>');let v=1;const iv=setInterval(()=>{v+=v<90?13:3;if(v>=99){v=99;clearInterval(iv);setTimeout(()=>{if(!d.isConnected)return;d.querySelector('b').textContent='원래 연결돼 있었어요';d.querySelector('p').textContent='확인해 봤어요';setTimeout(()=>d.remove(),900);},800);}d.querySelector('[data-p]').textContent=v+'%';d.querySelector('i').style.width=v+'%';},130);}
+  else if(k==='fly'){const d=put('flyb','<svg viewBox="0 0 24 24"><ellipse cx="12" cy="13" rx="3.400" ry="5"/><circle cx="12" cy="7" r="2.200"/><path d="M12 11C6 8 4 16 9 18M12 11c6-3 8 5 3 7M8 12l-4-2M8 15l-4 2M16 12l4-2M16 15l4 2"/></svg>');let n=0;const mv=()=>{if(!d.isConnected)return;if(n++>9)return d.remove();const x=8+Math.random()*80,y=20+Math.random()*62;d.style.left=x+'%';d.style.top=y+'%';d.style.rotate=Math.random()*360+'deg';setTimeout(mv,600+Math.random()*900);};mv();}
+  else{const c={dim:'dimm',tilt:'tilt',flip:'flip'}[k];q('#stage').classList.add(c);if(k!=='dim')toast(k==='flip'?'잠깐 뒤집어 볼게요':'액자가 비뚤어졌네요');setTimeout(()=>q('#stage').classList.remove(c),k==='flip'?4200:5200);}}
+setInterval(()=>{if(!S.lv||document.hidden||sheetOn||cur.v==='home'||cur.v==='q'||(cur.v!=='g'&&!(xs&&xs.on)&&!(cur.v==='t'&&test&&!test.done)))return;if(q('.bo'))return;if(--boIn<=0){boIn=S.lv===2?7+Math.random()*8:15+Math.random()*12;bother();}},1000);
+
+/* ---------- 프린터 ---------- */
+function smash(){let hp=24,n=0;sheet('<h2>프린터 부수기</h2><div class="prn" role="button" tabindex="0" aria-label="프린터 때리기"><svg viewBox="0 0 240 170"><path d="M60 50V16h120v34" class="pp"/><rect x="24" y="50" width="192" height="76" rx="8" class="pb"/><rect x="58" y="96" width="124" height="54" class="pp"/><path d="M72 112h70M72 126h92" class="pl"/><rect x="40" y="64" width="50" height="14" rx="3" class="ps"/><circle cx="196" cy="71" r="5" class="pr"/><g class="cr"></g></svg></div><p data-m>용지가 걸렸어요. 용지는 없어요</p>');const p=q('.prn'),g=q('.prn .cr'),m=q('.panel2 [data-m]'),L=['잉크가 부족해요','A4가 아닌 것 같아요','때려도 인쇄는 안 돼요','흑백으로 인쇄하려면 파란 잉크가 필요해요','드라이버를 찾는 중이에요','이제 좀 시원하세요?'];
+  const hit=(x,y)=>{if(hp<=0)return;hp--;n++;bp=Math.max(110,bp-3);paintBp();buzz(18);let d=`M${x} ${y}`;for(let i=0;i<4;i++){x+=Math.random()*44-22;y+=Math.random()*36-18;d+=`L${x.toFixed(0)} ${y.toFixed(0)}`;}g.insertAdjacentHTML('beforeend',`<path d="${d}"/>`);p.classList.remove('hit');void p.offsetWidth;p.classList.add('hit');if(n%4===0)m.textContent=pick(L);if(hp<=0){S.smash++;save();p.classList.add('dead');m.textContent=`부서졌어요. ${S.smash}대째예요. 마지막으로 한 장이 나왔네요. ‘종이 걸림’`;}};
+  p.addEventListener('pointerdown',e=>{if(e.cancelable)e.preventDefault();const r=p.getBoundingClientRect();hit((e.clientX-r.left)/(r.width||1)*240,(e.clientY-r.top)/(r.height||1)*170);});p.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hit(60+Math.random()*120,50+Math.random()*70);}});}
 
 /* ---------- 숨 쉬기 ---------- */
 function calm(){sheet('<h2>숨 쉬기</h2><div class="br"><i></i><b>들이쉬고</b></div><p>세 번 쉬면 혈압이 내려가요</p>',()=>clearInterval(iv));let n=0;const w=['내쉬고','들이쉬고'];const iv=setInterval(()=>{n++;if(n>=6){clearInterval(iv);bp=Math.max(110,bp-45);paintBp();closeSheet(()=>toast('조금 나아졌어요. 다시 킹받으러 가세요'));return;}const b=q('.br b');if(b)b.textContent=w[(n+1)%2];},2200);}
 
 function rnd(){const p=SECS.map(s=>s[0]).filter(i=>!S.visited.includes(i)&&i!==cur.id),id=pick(p.length?p:SECS.map(s=>s[0]).filter(i=>i!==cur.id));go({v:'g',id},cur.v==='g');}
 const step=d=>{const i=SECS.findIndex(s=>s[0]===cur.id);go({v:'g',id:SECS[(i+d+SECS.length)%SECS.length][0]},1);};
-const A={back,rnd,close:()=>closeSheet(),prev:()=>step(-1),next:()=>step(1),share:shareCur,xshare:shareCur,calm,make,
+const A={back,rnd,close:()=>closeSheet(),prev:()=>step(-1),next:()=>step(1),share:shareCur,xshare:shareCur,calm,make,give,give2,smash,
   fav(){const i=S.fav.indexOf(cur.id);if(i<0)S.fav.push(cur.id);else S.fav.splice(i,1);save();q('#favb').setAttribute('aria-pressed',i<0);toast(i<0?'찜했어요':'찜에서 뺐어요');},
   test:()=>{if(cur.v==='t'){test=null;history.replaceState({v:'home',tab:'lab'},'');cur={v:'home',tab:'lab'};}startTest();},tnext:testNext,again:()=>render(cur),card,tome:()=>{test=null;go({v:'home',tab:'me'},1);},quit:()=>closeSheet(()=>{test=null;go({v:'home',tab:'lab'},1);}),
   mtry(){const o=readMk();if(o)closeSheet(()=>go({v:'q',id:pack(o)}));},msend(){const o=readMk();if(o)sendQ(o);},mine:()=>{go({v:'home',tab:'lab'},1);make();},
   inst(){if(inst){inst.prompt();inst=null;}},wipe(){sheet('<h2>기록을 모두 지울까요?</h2><p>본 서류, 찜, 실험 기록, 판정서가 지워지고 되돌릴 수 없어요.</p><div class="row2"><button type="button" class="b" data-a="close">그대로 두기</button><button type="button" class="b hot" data-a="wipe2">지우기</button></div>');},
-  wipe2(){Object.assign(S,{visited:[],fav:[],exp:{},hits:0,booms:0,tests:[],days:{},made:[]});save();closeSheet(()=>{render(cur);toast('모두 지웠어요. 화도 같이 지워졌길');});}};
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-a],[data-x],[data-g],[data-tab],[data-c],[data-th],[data-bz],[data-mk]');if(!t||t.closest('#gags'))return;const d=t.dataset;
+  wipe2(){Object.assign(S,{visited:[],fav:[],exp:{},hits:0,booms:0,tests:[],days:{},made:[],back:0,quit:0,adv:{},smash:0});save();closeSheet(()=>{render(cur);toast('모두 지웠어요. 화도 같이 지워졌길');});}};
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-a],[data-x],[data-g],[data-tab],[data-c],[data-th],[data-bz],[data-mk],[data-lv],[data-sd]');if(!t||t.closest('#gags'))return;const d=t.dataset;
   if(d.a){if(A[d.a])A[d.a]();}
   else if(d.x)go({v:'x',id:d.x},cur.v!=='home');
   else if(d.g)go({v:'g',id:d.g},cur.v!=='home');
@@ -224,7 +260,8 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   else if(d.c){fc=d.c;qa('.chips [data-c]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===fc));drawFiles();}
   else if(d.th){setTheme(d.th);qa('[data-th]').forEach(b=>b.setAttribute('aria-pressed',b===t));}
   else if(d.bz){localStorage.setItem('gaglab.buzz',d.bz);qa('[data-bz]').forEach(b=>b.setAttribute('aria-pressed',b===t));buzz(20);}
-  else if(d.mk)sendQ(S.made[+d.mk]);});
+  else if(d.mk)sendQ(S.made[+d.mk]);else if(d.sd){localStorage.setItem('gaglab.sound',d.sd);qa('[data-sd]').forEach(b=>b.setAttribute('aria-pressed',b===t));}
+  else if(d.lv){S.lv=+d.lv;save();const y=scrollY;drawHome('lab');scrollTo(0,y);toast(['방해 없이 조용히 화나실 수 있어요','이제 다 와서 무너져요','말씀드렸어요. 사람이 할 짓이 아니라고'][S.lv]);buzz(20);}});
 document.addEventListener('keydown',e=>{if(e.isComposing)return;if(e.key==='Escape'){if(sheetOn)closeSheet();else if(cur.v!=='home')back();return;}if(e.target.closest&&e.target.closest('input,textarea,select')||e.ctrlKey||e.metaKey||e.altKey||sheetOn||cur.v!=='g')return;if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);else if(e.key==='r'||e.key==='R')rnd();else if(e.key==='f'||e.key==='F')A.fav();});
 
 let inst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;if(cur.v==='home'&&cur.tab==='me')drawMe(q('#home'));});
@@ -236,5 +273,5 @@ const h0=fromHash();history.replaceState({v:'home',tab:'lab'},'',location.pathna
 render({v:'home',tab:['files','me'].includes(tb)?tb:'lab'});if(h0)go(h0);
 addEventListener('hashchange',()=>{const s=fromHash();if(s&&(s.v!==cur.v||s.id!==cur.id)){history.replaceState(s,'');render(s);}});
 if('serviceWorker'in navigator&&location.protocol==='https:'&&!/\/preview\//.test(location.pathname))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-window.__lab={S,go,rage,pack,unpack,get cur(){return cur;},get test(){return test;},testNext,EXPS};
+window.__lab={bother,S,go,rage,pack,unpack,get cur(){return cur;},get test(){return test;},testNext,EXPS};
 })();

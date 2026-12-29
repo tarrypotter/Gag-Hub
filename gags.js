@@ -413,7 +413,7 @@ Object.entries(chaosMessages).forEach(([id,lines])=>{let clicks=0,errors=0;const
   document.addEventListener('touchend', e => {
     if (e.changedTouches.length !== 1 || e.touches.length) return;
     const target = e.target;
-    if (target.closest && target.closest('input, textarea, select, [contenteditable="true"]')) {lastTap=0;return;}
+    if (target.closest && target.closest('button, a, [data-i], svg, canvas, input, textarea, select, [contenteditable="true"]')) {lastTap=0;return;}
     const now=Date.now();
     if(now-lastTap < 300 && e.cancelable) e.preventDefault();
     lastTap=now;
