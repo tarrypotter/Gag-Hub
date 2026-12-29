@@ -1,5 +1,5 @@
 /* 킹받는 연구소: 인터넷이 없어도 열리게 */
-const CACHE = 'gaglab-v10';
+const CACHE = 'gaglab-v11';
 const ASSETS = [
   './',
   './index.html',
@@ -8,12 +8,13 @@ const ASSETS = [
   './icon-512.png',
   './apple-touch-icon.png',
   './favicon-32.png',
-  './lab.css?v=10',
-  './gags.js?v=10',
-  './exp.js?v=10',
-  './hell.js?v=10',
-  './hell2.js?v=10',
-  './lab.js?v=10'
+  './lab.css?v=11',
+  './gags.js?v=11',
+  './exp.js?v=11',
+  './hell.js?v=11',
+  './hell2.js?v=11',
+  './hell3.js?v=11',
+  './lab.js?v=11'
 ];
 
 self.addEventListener('install', (e) => {
