@@ -20,7 +20,7 @@ add('phone','전화번호 막대','뒷자리 네 개를 막대로 맞추세요.'
 
 add('popup','광고 닫기','화면의 광고를 모두 닫으세요.','<path d="M4 5h16v14H4zM4 9h16M15 12l3 3M18 12l-3 3"/>',(el,api)=>{
   const AD=['지금 안 사면 내일 삽니다','축하합니다! 아무 일도 없었습니다','오늘만 이 가격, 매일 오늘','회원님만 모르는 소식','무료 체험 (유료)','당신의 이웃이 이미 닫은 광고','광고 없는 광고를 만나 보세요','1초 만에 부자 되는 법 읽는 데 3시간'];
-  el.innerHTML='<div class="ads"></div>';const box=el.firstChild;let left=[12,16,24][api.lv],made=0;
+  el.innerHTML='<div class="ads"></div>';const box=el.firstChild;let left=api.mad?32:[12,16,24][api.lv],made=0;
   const spawn=()=>{
     const w=R(170,230),h=R(116,146),a=H(box,`<div class="ad" style="width:${w}px;height:${h}px;left:${(made%2+Math.random())/2*Math.max(0,box.clientWidth-w)}px;top:${((made>>1)%2+Math.random())/2*Math.max(0,box.clientHeight-h)}px"><b>${pick(AD)}</b><button class="fake" type="button">${pick(['자세히 보기','닫기 말고 보기','괜찮아요, 살게요'])}</button><button class="x c${R(0,3)}" type="button" aria-label="닫기">×</button></div>`);
     let run=made++%3===2?1+api.lv:api.lv===2&&made%2?1:0;const x=a.querySelector('.x');
@@ -55,7 +55,7 @@ add('password','비밀번호 규칙','규칙을 모두 지키는 비밀번호를
 });
 
 add('usb','USB 꽂기','모두 꽂으세요. 앞뒤가 있어요.','<rect x="8" y="3" width="8" height="7"/><path d="M6 10h12v7a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4zM10.500 6v1M13.500 6v1"/>',(el,api)=>{
-  let done=0,tries=0,flip=0,seen=false,pulled=false;const G=[5,7,9][api.lv];
+  let done=0,tries=0,flip=0,seen=false,pulled=false;const G=api.mad?12:[5,7,9][api.lv];
   el.innerHTML='<div class="usb"><svg viewBox="0 0 200 150"><rect x="50" y="6" width="100" height="40" rx="6" class="pt"/><rect x="66" y="17" width="68" height="18" rx="2" class="hole"/><g class="plug"><rect x="70" y="66" width="60" height="30" class="mt"/><path d="M80 76h10v8H80zM110 76h10v8h-10z" class="hole"/><rect x="58" y="94" width="84" height="46" rx="8" class="bd"/><text x="100" y="123" text-anchor="middle">앞</text></g></svg></div><div class="row2"><button class="b" data-f>뒤집기</button><button class="b hot" data-p>꽂기</button></div>';
   const g=el.querySelector('.plug'),tx=el.querySelector('text'),head=()=>api.head(`꽂은 개수 ${done} / ${G}`);head();
   el.querySelector('[data-f]').onclick=()=>{flip++;g.classList.toggle('fl');tx.textContent=flip%2?'뒤':'앞';if(tries>0)seen=true;};
@@ -159,7 +159,7 @@ add('cannon','소리 크기 대포','길게 눌렀다 놓아서 소리 크기를
 });
 
 add('line3','계산대 줄 서기','가장 빠른 줄에 서서 계산하세요.','<circle cx="6" cy="6" r="2.200"/><circle cx="6" cy="12" r="2.200"/><circle cx="6" cy="18" r="2.200"/><circle cx="13" cy="9" r="2.200"/><circle cx="13" cy="15" r="2.200"/><circle cx="19" cy="12" r="2.200"/>',(el,api)=>{
-  const q=[R(5,7),R(5,7),R(5,7)];let me=-1,pos=0,t=0,wait=0,shut=api.lv;
+  const q=[R(5,7),R(5,7),R(5,7)];let me=-1,pos=0,t=0,wait=0,shut=api.lv+(api.mad?1:0);
   el.innerHTML='<div class="lines"></div><p class="goal"></p>';const box=el.firstChild,g=el.querySelector('.goal');
   const why=['앞사람이 동전으로 내고 있어요','앞사람이 포인트 번호를 찾고 있어요','앞사람이 물건 하나를 더 가지러 갔어요','영수증 종이가 떨어졌어요','앞사람이 봉투를 뒤집어 보고 있어요'];
   const draw=()=>{box.innerHTML=q.map((n,i)=>`<button type="button" data-l="${i}" class="${me===i?'on':''}"><b>계산대 ${i+1}</b><span>${Array.from({length:Math.max(n,me===i?pos+1:0)},(_,k)=>`<i class="${me===i&&k===pos?'me':''}"></i>`).join('')}</span><em>${me===i?`내 앞에 ${pos}명`:`${n}명`}</em></button>`).join('');api.head(me<0?'줄을 고르세요':`내 앞에 ${pos}명`);};draw();
@@ -170,7 +170,7 @@ add('line3','계산대 줄 서기','가장 빠른 줄에 서서 계산하세요.
 });
 
 add('hundred','100% 채우기','단추를 연달아 눌러서 100%를 만드세요.','<path d="M4 9h16v6H4zM4 9v6M17 9v6"/><path d="M6.500 11.500h7v1h-7z"/>',(el,api)=>{
-  let v=0,stick=0,need=16,tm=0,fell=0,once=api.lv;el.innerHTML='<div class="huge" data-v>0%</div><div class="ld"><i></i></div><button class="b hot wide tall">불러오기</button>';
+  let v=0,stick=0,need=16,tm=0,fell=0,once=api.lv+(api.mad?1:0);el.innerHTML='<div class="huge" data-v>0%</div><div class="ld"><i></i></div><button class="b hot wide tall">불러오기</button>';
   const o=el.querySelector('[data-v]'),bar=el.querySelector('.ld i');
   el.querySelector('button').onclick=()=>{if(stick){need--;if(need<=0){if(once>0){once--;stick=0;v=88;return api.fail('99.9%였어요. 반올림해서 보여 드렸네요',14);}v=100;o.textContent='100%';bar.style.width='100%';return api.win();}return;}v=Math.min(99,v+4.6*(1-v/190));if(v>=99){v=99;stick=1;need=16;tm=5;api.rage(6);api.say('99%에서 멈췄어요. 5초 안에 더 눌러 주세요');}};
   api.tick(dt=>{if(stick){tm-=dt;if(tm<=0){stick=0;v=api.lv?[0,50,20][api.lv]:fell++<2?62:80;api.fail('연결이 끊겨서 '+v+'%로 돌아갔어요',13);}}else v=Math.max(0,v-dt*([4,5,6.5][api.lv]+v*.05));o.textContent=Math.floor(v)+'%';bar.style.width=v+'%';api.head(stick?`${Math.ceil(tm)}초 남음`:'쉬면 줄어들어요');});
