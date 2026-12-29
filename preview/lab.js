@@ -81,7 +81,7 @@ function drawHome(tab){
     h.innerHTML=`<header class="hd"><h1>킹받는 연구소</h1></header>
     <div class="top2"><button type="button" class="hero" data-a="test">${face(2)}<div><b>인내심 검사</b><span>일곱 가지를 견디면 판정서가 나와요</span></div><i class="stamp">${S.tests[0]?S.tests[0].s+'점':'미검사'}</i></button>
     <button type="button" class="today" data-x="${t.id}">${svg(t.ic)}<div><small>오늘의 실험${k?` · ${k}일째 참는 중`:''}</small><b>${t.t}</b></div><em>${dn?'완료':'하기'}</em></button></div>
-    <div class="lvs" role="group" aria-label="맵기">${LV.map((n,i)=>`<button type="button" data-lv="${i}" aria-pressed="${S.lv===i}"><b>${n}</b><span>${['방해 없음','다 와서 무너짐','사람이 할 짓이 아님','받은 도장도 뺏어 감','저주까지 걸어 드림'][i]}</span></button>`).join('')}</div>
+    <div class="lvs" role="group" aria-label="맵기">${LV.map((n,i)=>`<button type="button" data-lv="${i}" aria-pressed="${S.lv===i}"><b>${n}</b><span>${['방해 없음','다 와서 무너짐','사람 할 짓이 아님','받은 도장도 뺏어 감','저주까지 걸어 드림'][i]}</span></button>`).join('')}</div>
     <button type="button" class="mk co" data-a="course">${svg('<path d="M12 20C5 15 4 11 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 2-1 6-8 11z"/>')}<div><b>목숨 걸고 다섯 판</b><span>${coSay()}</span></div></button>
     <h2 class="h">지옥 실험 <small>${dc(HX)} / ${HX.length}</small></h2><div class="xg">${HX.slice().sort((a,b)=>(b.nw||0)-(a.nw||0)).map(xCard).join('')}</div>
     <h2 class="h">생활 실험 <small>${dc(MX)} / ${MX.length}</small></h2><div class="xg">${MX.map(xCard).join('')}</div>

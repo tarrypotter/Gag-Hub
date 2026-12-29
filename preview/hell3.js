@@ -24,11 +24,11 @@ const pd=(b,f)=>{b.addEventListener('pointerdown',e=>{if(e.cancelable)e.preventD
 const ARR=['<path d="M12 6l7 10H5z" fill="currentColor"/>','<path d="M12 18L5 8h14z" fill="currentColor"/>','<path d="M6 12l10-7v14z" fill="currentColor"/>','<path d="M18 12L8 5v14z" fill="currentColor"/>'].map(p=>`<svg class="i" viewBox="0 0 24 24">${p}</svg>`);
 
 add('rope','줄넘기','줄이 발밑에 올 때 뛰세요. 걸리면 0번부터예요.','<path d="M4 9c0 14 16 14 16 0M4 9V5M20 9V5"/><circle cx="12" cy="9" r="2"/><path d="M12 11v4"/>',(el,api)=>{
-  const N=[20,35,50,70,100][api.k],BASE=[1.15,1,.9,.82,.76][api.k],AIR=.4;let p=.5,P=BASE*1.3,to=P,n=0,a=0,down=0,nx=5,hold=0,sp=0,best=0;
+  const N=[20,35,50,70,100][api.k],BASE=[1.15,1,.9,.82,.76][api.k],AIR=.4;let p=.5,P=BASE*1.3,to=P,n=0,a=0,down=0,nx=5,hold=0,sp=0,best=0,run=false;
   const cv=canvas(el,W=>clamp(innerHeight*.42,190,330));el.insertAdjacentHTML('beforeend','<button type="button" class="b hot wide tall">뛰기</button>');const b=el.querySelector('button');
-  const jump=()=>{if(down>0||a>0)return;a=AIR;};pd(b,jump);pd(cv.c,jump);keys(api,{' ':{d:jump,u(){}},ArrowUp:{d:jump,u(){}}});
-  const reset=()=>{n=0;p=.5;P=to=BASE*1.3;a=0;nx=5;hold=0;};
-  api.tick(dt=>{if(down>0){down-=dt;if(down<=0)reset();return draw();}if(a>0)a=Math.max(0,a-dt);P+=(to-P)*Math.min(1,dt*3);
+  const jump=()=>{if(down>0||a>0)return;if(!run){run=true;return;}a=AIR;};pd(b,jump);pd(cv.c,jump);keys(api,{' ':{d:jump,u(){}},ArrowUp:{d:jump,u(){}}});
+  const reset=()=>{run=false;n=0;p=.5;P=to=BASE*1.3;a=0;nx=5;hold=0;};
+  api.tick(dt=>{if(down>0){down-=dt;if(down<=0)reset();return draw();}if(!run){api.head('누르면 줄이 돌기 시작해요');return draw();}if(a>0)a=Math.max(0,a-dt);P+=(to-P)*Math.min(1,dt*3);
     if(hold>0){hold-=dt;return draw();}const q=p;p+=dt/P;if(q<1&&p>=1){p-=1;if(a<=0){down=.9;best=Math.max(best,n);sp=1;api.fail(n>=N-3?`${n}번이었어요. ${N-n}번 남았는데요`:n>best-1&&n>9?`${n}번. 방금 세던 거 다 없어졌어요`:pick(['발목이요','줄은 가만히 있었어요. 돌고 있긴 했지만요','옆에서 돌려 주는 사람 눈치가 보여요']),6+n/N*18);return draw();}
       n++;sp=0;if(n>=N)return api.win();if(--nx<=0){nx=api.k>1?R(2,4):R(4,7);const k=api.k?[.78,.88,1,1.18,1.32]:[.92,1,1.08];to=BASE*pick(k);if(api.k&&n>N*.6&&Math.random()<.35)api.say(pick(['돌리는 분이 팔이 아프대요','돌리는 분이 신나셨어요','박자를 조금 바꿔 봤어요']));}}
     if(api.k>1&&q<.5&&p>=.5&&n>4&&Math.random()<.13){hold=.25+Math.random()*.55;p=.5;}
@@ -38,7 +38,7 @@ add('rope','줄넘기','줄이 발밑에 올 때 뛰세요. 걸리면 0번부터
     const man=(x,y,c,m)=>{q.strokeStyle=ink;q.lineWidth=5*s;q.lineCap='round';q.beginPath();q.moveTo(x,y-40*s);q.lineTo(x,y-19*s);const g=m?9:5;q.lineTo(x-g*s,y-(m?7:2));q.moveTo(x,y-19*s);q.lineTo(x+g*s,y-(m?7:2));q.stroke();q.lineCap='butt';face(q,x,y-50*s,12*s,c);};
     if(!front)rope();for(const e of[-1,1]){man(X+e*(D+12*s),fl,0,0);}const t=a>0?1-a/AIR:0,j=Math.sin(t*Math.PI)*34*s;man(X,fl-j,down>0,a>0);if(front)rope();
     q.fillStyle=ink;q.globalAlpha=.16;q.font=`400 ${54*s}px "Black Han Sans",sans-serif`;q.textAlign='center';q.fillText(String(n),X,62*s);q.globalAlpha=1;}
-  el.__rp={ai(){if(hold<=0&&(1-p)*P<AIR*.5)jump();}};
+  el.__rp={ai(){if(!run)return jump();if(hold<=0&&(1-p)*P<AIR*.5)jump();}};
 },{q:1});
 
 const HAND=['<path d="M7 11c0-3 2-4 5-4s6 1 6 4v4c0 3-2 5-5 5h-2c-3 0-4-2-4-5zM10 8v4M13 7.500V12M16 8.500V12"/>','<path d="M9 13L6 4M12 12l2-9M7 14c0-2 2-3 5-3s5 1 5 4c0 4-2 6-5 6s-5-3-5-7z"/>','<path d="M7 13V7M10 12V4M13 12V4M16 13V6M7 12c-1-2-3-2-3-1l3 6c1 3 3 4 5 4 3 0 4-2 4-5v-4"/>'],HN=['바위','가위','보'];/* i는 (i+1)%3을 이김 */
@@ -48,11 +48,11 @@ add('rps','가위바위보','시키는 대로 내세요. 이기는 게 전부가
   const res=m=>m===o?1:(m+1)%3===o?2:0;/* 0 짐 1 비김 2 이김 */
   const Q=[['이기세요',r=>r===2],['지세요',r=>r===0],['비기세요',r=>r===1],['이기지 마세요',r=>r!==2],['지지 마세요',r=>r!==0],['비기지 마세요',r=>r!==1]];
   const draw=ord=>{pad.innerHTML='';for(const i of ord){const b=document.createElement('button');b.type='button';b.className='b';b.innerHTML=`<svg class="i" viewBox="0 0 24 24">${HAND[i]}</svg>${HN[i]}`;b.dataset.h=i;pd(b,()=>put(i));pad.appendChild(b);}};
-  const next=()=>{const L=api.k===0?3:api.k===1&&n<8?3:6;let z;do{z=Q[R(0,L-1)];}while(z===q&&Math.random()<.6);q=z;o=R(0,2);t=T;on=true;g.textContent=q[0];sv.innerHTML=HAND[o];sp.textContent=api.k>1&&Math.random()<.5?`“${HN[(o+R(1,2))%3]} 냈어요”`:'';if(api.k||!pad.children.length)draw(api.k?shuf([0,1,2]):[0,1,2]);api.head(`${n}번 / ${N}번`);};
+  const next=()=>{const L=api.k===0?3:api.k===1&&n<8?3:6;let z;do{z=Q[R(0,L-1)];}while(z===q&&Math.random()<.6);q=z;o=R(0,2);t=n?T:Math.max(5,T);on=true;g.textContent=q[0];sv.innerHTML=HAND[o];sp.textContent=api.k>1&&Math.random()<.5?`“${HN[(o+R(1,2))%3]} 냈어요”`:'';if(api.k||!pad.children.length)draw(api.k?shuf([0,1,2]):[0,1,2]);api.head(`${n}번 / ${N}번`);};
   const bad=m=>{on=false;const w=n;n=0;api.fail(w>N*.7?`${m}. ${w}번까지 갔었는데요`:m,6+w/N*18);wait=.9;};
   function put(i){if(!on)return;const r=res(i);if(q[1](r)){on=false;n++;if(n>=N)return api.win();wait=.12;}else bad(`${q[0].replace(/세요$/,'시라니까')} ${['지셨어요','비기셨어요','이기셨어요'][r]}`);}
   keys(api,{1:{d:()=>pad.children[0]&&put(+pad.children[0].dataset.h),u(){}},2:{d:()=>pad.children[1]&&put(+pad.children[1].dataset.h),u(){}},3:{d:()=>pad.children[2]&&put(+pad.children[2].dataset.h),u(){}}});
-  api.tick(dt=>{if(!on){wait-=dt;if(wait<=0)next();return;}t-=dt;bar.style.width=clamp(t/T*100,0,100)+'%';if(t<=0)bad('너무 오래 생각하셨어요');});next();
+  api.tick(dt=>{if(!on){wait-=dt;if(wait<=0)next();return;}t-=dt;bar.style.width=clamp(t/(n?T:Math.max(5,T))*100,0,100)+'%';if(t<=0)bad('너무 오래 생각하셨어요');});next();
   el.__rs={ai(){if(on)for(const i of[0,1,2])if(q[1](res(i)))return put(i);}};
 },{q:1});
 
