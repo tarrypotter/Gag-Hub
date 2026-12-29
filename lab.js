@@ -44,16 +44,19 @@ let tt=0;function toast(m){const t=q('#toast');t.textContent=m;t.classList.add('
 let sheetOn=false,sheetEnd=null,lastF=null;
 function sheet(h,end){lastF=document.activeElement;q('#panel').innerHTML=h;q('#sheet').hidden=false;requestAnimationFrame(()=>q('#sheet').classList.add('on'));sheetEnd=end||null;if(!sheetOn){sheetOn=true;history.pushState(Object.assign({},cur,{sheet:1}),'');}q('#panel').focus({preventScroll:true});}
 function hideSheet(){sheetOn=false;q('#sheet').classList.remove('on');q('#sheet').hidden=true;const e=sheetEnd;sheetEnd=null;if(e)e();if(lastF&&lastF.isConnected)lastF.focus({preventScroll:true});}
-let after=null;function closeSheet(then){if(!sheetOn){then&&then();return;}after=then||null;history.back();}
+let after=null,closing=false,pass=false,out=null;function closeSheet(then){if(!sheetOn){then&&then();return;}after=then||null;closing=true;history.back();}
 
 /* ---------- 화면 옮기기 ---------- */
 let cur={v:'home',tab:'lab'},homeY={};
 const hashOf=s=>s.v==='g'?'#g='+s.id:s.v==='x'?'#x='+s.id:s.v==='q'?'#q='+s.id:' ';
 function go(s,rep){if(cur.v==='home')homeY[cur.tab]=scrollY;const u=s.v==='home'||s.v==='t'?location.pathname+location.search:hashOf(s);history[rep?'replaceState':'pushState'](s,'',u);render(s);}
-function back(){if(history.state&&history.state.v&&history.state.v!=='home')history.back();else go({v:'home',tab:'lab'},1);}
+function back(){leave('tap');}
+function exitRoom(){pass=cur.v==='x'||cur.v==='g';out=null;if(history.state&&history.state.v&&history.state.v!=='home')history.back();else go({v:'home',tab:'lab'},1);}
 addEventListener('popstate',e=>{
+  if(sheetOn&&out&&!closing){if(out.left<=0){hideSheet();exitRoom();}else{history.pushState(Object.assign({},cur,{sheet:1}),'');trick();}return;}closing=false;
   if(sheetOn){hideSheet();const a=after;after=null;a&&a();return;}
   const s=e.state&&e.state.v?e.state:fromHash()||{v:'home',tab:'lab'};
+  if(!pass&&(cur.v==='x'||cur.v==='g')&&s.v==='home'&&hard()){history.pushState(cur,'',hashOf(cur));leave('sys');return;}
   if(cur.v==='c'&&co&&!co.done&&s.v!=='c'){history.pushState(cur,'');askCo();return;}
   if(cur.v==='t'&&test&&!test.done&&s.v!=='t'){history.pushState(cur,'');askQuit();return;}
   if(cur.v==='t')test=null;if(s.v==='c'&&!co){history.replaceState({v:'home',tab:'lab'},'');return render({v:'home',tab:'lab'});}
@@ -61,13 +64,39 @@ addEventListener('popstate',e=>{
 });
 function fromHash(){const m=location.hash.match(/^#(g|x|q)=(.+)$/);if(!m)return null;if(m[1]==='g'&&ID.has(m[2]))return {v:'g',id:m[2]};if(m[1]==='x'&&EX(m[2]))return {v:'x',id:m[2]};if(m[1]==='q'&&unpack(m[2]))return {v:'q',id:m[2]};return null;}
 function render(s){
-  stopExp();calmBo();cur={v:s.v,tab:s.tab||'lab',id:s.id};const home=s.v==='home';
+  pass=false;out=null;resetBack();stopExp();calmBo();cur={v:s.v,tab:s.tab||'lab',id:s.id};const home=s.v==='home';
   document.body.classList.toggle('inroom',!home);q('#room').hidden=home;q('#home').hidden=!home;
   if(!home&&s.v!=='t')test=null;if(s.v!=='c')co=null;
   if(home){window.activeGag=null;drawHome(cur.tab);scrollTo(0,homeY[cur.tab]||0);document.title='킹받는 연구소';}
   else{room(s);scrollTo(0,0);}
   qa('.nav [data-tab]').forEach(b=>b.setAttribute('aria-current',home&&b.dataset.tab===cur.tab?'page':'false'));
 }
+
+/* ---------- 순순히 안 보내 주는 뒤로 가기 ---------- */
+const hard=()=>cur.v!=='x'&&cur.v!=='g'?0:xs&&xs.on?[0,2,3,4,6][S.lv]:[0,0,1,1,2][S.lv];
+function resetBack(){const b=q('.rh [data-a=back]');if(b){b.style.cssText='';b.classList.remove('away');}}
+function leave(src){
+  if(!out){const n=hard();if(!n)return exitRoom();out={left:n,tap:Math.floor(n/2),seen:[]};}
+  if(out.left<=0)return exitRoom();
+  if(src==='tap'&&out.tap>0){out.tap--;out.left--;return dodge();}
+  resetBack();sheet('',()=>{if(out&&!pass)out=null;});trick();}
+function dodge(){const b=q('.rh [data-a=back]'),r=(b.style.cssText='',b.getBoundingClientRect()),k=pick(['jump','jump','drop','tiny','turn']);b.classList.add('away');rage(4);buzz(15);
+  const W=innerWidth,H=innerHeight,to=(x,y,o)=>{b.style.translate=`${Math.round(x-r.left)}px ${Math.round(y-r.top)}px`;Object.assign(b.style,o||{});};
+  if(k==='drop')to(r.left,H-r.height-18,{rotate:'-24deg'});else if(k==='tiny')to(20+Math.random()*(W-90),70+Math.random()*(H*.4),{scale:'.65'});else if(k==='turn')to(W-r.width-12,r.top,{rotate:'180deg'});else to(14+Math.random()*(W-r.width-28),90+Math.random()*Math.max(40,H*.6));
+  toast({jump:'뒤로 단추가 자리를 옮겼어요',drop:'뒤로 단추가 떨어졌어요',tiny:'뒤로 단추가 주눅 들었어요',turn:'뒤로 돌았어요'}[k]);}
+function trick(){
+  if(!out)return;q('#toast').classList.remove('on');out.left--;const K=['sure','why','load','slide','wait','word','coin'].filter(k=>!out.seen.includes(k)),k=pick(K);out.seen.push(k);const p=q('#panel'),me=out;
+  const ok=()=>{if(out!==me||!sheetOn)return;if(out.left<=0)return closeSheet(exitRoom);rage(3);trick();},no=()=>{out=null;closeSheet();toast('안 가실 줄 알았어요');};
+  const put=(t,m,bs)=>{p.dataset.k=k;p.innerHTML=`<h2>${t}</h2><p>${m}</p><div class="${bs.length>2?'outs':'row2'}">${bs.map((b,i)=>`<button type="button" class="b ${b[2]||''}" data-o="${i}">${b[0]}</button>`).join('')}</div>`;p.querySelectorAll('[data-o]').forEach((e,i)=>e.onclick=()=>bs[i][1](e));};
+  const stay=['계속 있기',no,'hot'],msg=t=>{p.querySelector('p').textContent=t;rage(2);};
+  if(k==='sure'){const T=['정말 가세요?','진짜로요?'];let n=0;put(T[0],'방금까지 재밌게 계셨잖아요',[['나가기',e=>{if(n++===0){p.querySelector('h2').textContent=T[1];msg('혹시 잘못 누르셨을까 봐서요');const r=p.querySelector('.row2');r.append(r.firstChild);}else ok();}],stay]);}
+  else if(k==='why'){let n=0;const f=e=>{if(n++===0){msg('그 이유는 오늘 접수가 끝났어요. 다른 이유를 골라 주세요');e.disabled=true;}else ok();};put('왜 나가세요?','하나만 고르시면 돼요',[['바빠서',f],['화나서',f],['무서워서',f],['엄마가 불러서',f]]);}
+  else if(k==='load'){put('나가는 중','0%',[]);const h=p.querySelector('h2'),m=p.querySelector('p');p.insertAdjacentHTML('beforeend','<div class="ld"><i></i></div>');const L=[0,34,71,99,99,12,60,100];let i=0;const f=()=>{if(out!==me||!sheetOn||p.dataset.k!=='load')return;const v=L[i++];m.textContent=v+'%';p.querySelector('.ld i').style.width=v+'%';if(i===6){h.textContent='반대로 가고 있었네요';rage(2);}if(i>=L.length)setTimeout(ok,350);else setTimeout(f,480);};f();}
+  else if(k==='slide'){put('밀어서 나가기','끝까지 밀어 주세요',[]);p.insertAdjacentHTML('beforeend','<input type="range" class="rng" min="0" max="100" value="0" aria-label="밀어서 나가기"><div class="row2"><button type="button" class="b wide">계속 있기</button></div>');const r=p.querySelector('input');let n=0;r.onchange=()=>{if(+r.value<96){r.value=0;msg('끝까지요, 끝까지');}else if(n++===0){r.value=0;r.style.direction='rtl';msg('이쪽은 들어오는 쪽이었어요. 반대로 밀어 주세요');}else ok();};p.querySelector('button').onclick=no;}
+  else if(k==='wait'){let n=3;put('나가는 줄이 있어요','앞에 3명이 나가고 있어요',[stay]);const f=()=>{if(out!==me||!sheetOn||p.dataset.k!=='wait')return;if(--n>0){p.querySelector('p').textContent=n===2?'앞에 2명. 한 명이 신발을 신고 있어요':'앞에 1명. 거의 다 신었어요';setTimeout(f,1200);}else ok();};setTimeout(f,1200);}
+  else if(k==='word')put('나가지 않는 것을 취소할까요?','취소하면 나가져요',shuf([['취소를 취소',()=>{no();}],['취소',()=>ok(),'hot']]));
+  else put('나가는 건 0원이에요','딱 맞게 내 주세요',shuf([['0원',()=>ok()],['1원',()=>msg('거스름돈이 없어요')],['10원',()=>msg('너무 많이 내셨어요')],['공짜 아니에요?',()=>msg('0원은 0원이에요')]]));
+  p.focus({preventScroll:true});}
 
 /* ---------- 실험실 ---------- */
 const DAY=EXPS.filter(e=>!e.long&&e.id!=='run'),todayX=()=>{const d=new Date();return DAY[Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)%DAY.length];};
@@ -294,5 +323,5 @@ const h0=fromHash();history.replaceState({v:'home',tab:'lab'},'',location.pathna
 render({v:'home',tab:['files','me'].includes(tb)?tb:'lab'});if(h0)go(h0);
 addEventListener('hashchange',()=>{const s=fromHash();if(s&&(s.v!==cur.v||s.id!==cur.id)){history.replaceState(s,'');render(s);}});
 if('serviceWorker'in navigator&&location.protocol==='https:'&&!/\/preview\//.test(location.pathname))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-window.__lab={bother,cheat(){xs&&xs.api.win();},hit(){xs&&xs.api.fail('');},get co(){return co;},S,go,rage,pack,unpack,get cur(){return cur;},get test(){return test;},testNext,EXPS};
+window.__lab={bother,get out(){return out;},cheat(){xs&&xs.api.win();},hit(){xs&&xs.api.fail('');},get co(){return co;},S,go,rage,pack,unpack,get cur(){return cur;},get test(){return test;},testNext,EXPS};
 })();
