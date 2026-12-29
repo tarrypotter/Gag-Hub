@@ -60,7 +60,7 @@ addEventListener('popstate',e=>{
 });
 function fromHash(){const m=location.hash.match(/^#(g|x|q)=(.+)$/);if(!m)return null;if(m[1]==='g'&&ID.has(m[2]))return {v:'g',id:m[2]};if(m[1]==='x'&&EX(m[2]))return {v:'x',id:m[2]};if(m[1]==='q'&&unpack(m[2]))return {v:'q',id:m[2]};return null;}
 function render(s){
-  stopExp();cur={v:s.v,tab:s.tab||'lab',id:s.id};const home=s.v==='home';
+  stopExp();calmBo();cur={v:s.v,tab:s.tab||'lab',id:s.id};const home=s.v==='home';
   document.body.classList.toggle('inroom',!home);q('#room').hidden=home;q('#home').hidden=!home;
   if(!home&&s.v!=='t')test=null;
   if(home){window.activeGag=null;drawHome(cur.tab);scrollTo(0,homeY[cur.tab]||0);document.title='킹받는 연구소';}

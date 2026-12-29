@@ -130,7 +130,7 @@ add('robot9','신호등 고르기','사람이라는 것을 증명하세요.','<r
   const draw=()=>{q.innerHTML='<b>'+Q[round][0]+'</b>';api.head(`${round+1} / ${Q.length}단계`);box.innerHTML=cells.map((c,i)=>`<button type="button" data-i="${i}" class="${on.has(i)?'on':''}" aria-label="${i+1}번째 칸" aria-pressed="${on.has(i)}"><svg viewBox="0 0 60 60">${c.s}</svg></button>`).join('');};
   let moved=false;box.onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;if(round===0&&extra>0&&cells[i].k==='light'){extra--;const k=extra<2?pick(['lamp','tree']):pick(['light','light','lamp','dango']);cells[i]={k,s:T[k]()};draw();const z=box.querySelector(`[data-i="${i}"]`);z&&z.classList.add('ld0');api.rage(3);api.say('고르신 그림을 새 그림으로 바꿨어요');return;}on.has(i)?on.delete(i):on.add(i);
     if(round===2&&!moved&&on.size===1){moved=true;const j=(i+R(1,8))%9;[cells[i],cells[j]]=[cells[j],cells[i]];api.rage(7);api.say('그림이 자리를 바꿨어요');}draw();};
-  el.querySelector('[data-ok]').onclick=()=>{const right=cells.every((c,i)=>Q[round][1](c.k)===on.has(i));if(right){round++;if(round>=Q.length)return api.win();api.say('맞아요. 한 번만 더 확인할게요');api.rage(4);}else{if(api.lv&&round){round=0;extra=2;}api.fail(api.lv?'로봇 같으세요. 첫 단계부터 다시 볼게요':'로봇 같으세요. 새 그림을 드릴게요',10);moved=false;}deal();};
+  el.querySelector('[data-ok]').onclick=()=>{if(!Q[round])return;const right=cells.every((c,i)=>Q[round][1](c.k)===on.has(i));if(right){round++;if(round>=Q.length)return api.win();api.say('맞아요. 한 번만 더 확인할게요');api.rage(4);}else{if(api.lv&&round){round=0;extra=2;}api.fail(api.lv?'로봇 같으세요. 첫 단계부터 다시 볼게요':'로봇 같으세요. 새 그림을 드릴게요',10);moved=false;}deal();};
   el.__right=()=>{if(!Q[round])return;on.clear();cells.forEach((c,i)=>{if(Q[round][1](c.k))on.add(i);});};
   deal();
 });
