@@ -220,7 +220,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   if(d.a){if(A[d.a])A[d.a]();}
   else if(d.x)go({v:'x',id:d.x},cur.v!=='home');
   else if(d.g)go({v:'g',id:d.g},cur.v!=='home');
-  else if(d.tab){if(cur.v==='home'){if(d.tab===cur.tab)scrollTo({top:0,behavior:'smooth'});else go({v:'home',tab:d.tab},1);}}
+  else if(d.tab){if(cur.v==='home'){if(d.tab===cur.tab)scrollTo({top:0,behavior:'smooth'});else go({v:'home',tab:d.tab},1);}else if(cur.v==='t'&&test&&!test.done)askQuit();else{test=null;go({v:'home',tab:d.tab},1);}}
   else if(d.c){fc=d.c;qa('.chips [data-c]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===fc));drawFiles();}
   else if(d.th){setTheme(d.th);qa('[data-th]').forEach(b=>b.setAttribute('aria-pressed',b===t));}
   else if(d.bz){localStorage.setItem('gaglab.buzz',d.bz);qa('[data-bz]').forEach(b=>b.setAttribute('aria-pressed',b===t));buzz(20);}
