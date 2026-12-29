@@ -51,11 +51,13 @@ let cur={v:'home',tab:'lab'},homeY={};
 const hashOf=s=>s.v==='g'?'#g='+s.id:s.v==='x'?'#x='+s.id:s.v==='q'?'#q='+s.id:' ';
 function go(s,rep){if(cur.v==='home')homeY[cur.tab]=scrollY;const u=s.v==='home'||s.v==='t'?location.pathname+location.search:hashOf(s);history[rep?'replaceState':'pushState'](s,'',u);render(s);}
 function back(){leave('tap');}
-function exitRoom(){pass=cur.v==='x'||cur.v==='g';out=null;if(history.state&&history.state.v&&history.state.v!=='home')history.back();else{const t=destT||'lab';destT='';go({v:'home',tab:t},1);}}
+let dup=false;/* 뒤로만 눌러 나갈 때는 브라우저가 첫 화면 기록을 건너뛰어 앱 밖으로 나가므로, 그 자리를 첫 화면으로 바꾼다 */
+function exitRoom(popped){if(popped===true&&(cur.v==='x'||cur.v==='g')){const t=destT||'lab';destT='';out=null;dup=true;return go({v:'home',tab:t},1);}pass=cur.v==='x'||cur.v==='g';out=null;if(history.state&&history.state.v&&history.state.v!=='home')history.back();else{const t=destT||'lab';destT='';go({v:'home',tab:t},1);}}
 addEventListener('popstate',e=>{
   if(sheetOn&&out&&!closing){adv(true);return;}closing=false;
   if(sheetOn){hideSheet();const a=after;after=null;a&&a();return;}
   const s=e.state&&e.state.v?e.state:fromHash()||{v:'home',tab:'lab'};
+  if(dup&&cur.v==='home'&&s.v==='home'){dup=false;history.back();return;}
   if(!pass&&(cur.v==='x'||cur.v==='g')&&s.v==='home'&&hard()){history.pushState(cur,'',hashOf(cur));leave('sys');return;}
   if(cur.v==='c'&&co&&!co.done&&s.v!=='c'){history.pushState(cur,'');askCo();return;}
   if(cur.v==='t'&&test&&!test.done&&s.v!=='t'){history.pushState(cur,'');askQuit();return;}
@@ -86,7 +88,7 @@ function leave(src,tab){
 function gate(fn){const n=[0,1,2,3,4][S.lv];if(!n||!sheetOn)return closeSheet(fn);out=mkOut(n,0,fn);sheetEnd=()=>{full(0);out=null;};trick();}
 const full=on=>q('#sheet').classList.toggle('full',!!on);
 /* 나가는 데 걸린 시간을 적고 정말로 내보낸다 */
-function finish(popped){const o=out,f=()=>{const t=(Date.now()-o.t0)/1000;S.esc.n=(S.esc.n||0)+1;S.esc.b=S.esc.b?Math.min(S.esc.b,t):t;S.esc.w=Math.max(S.esc.w||0,t);save();(o.done||exitRoom)();setTimeout(()=>toast(pick([`나가시는 데 ${sec(t)} 걸렸어요`,`탈출 성공. ${sec(t)} 만이에요`,'벌써요? 또 오세요'])),120);};if(!sheetOn)return f();if(popped){hideSheet();f();}else closeSheet(f);}
+function finish(popped){const o=out,f=()=>{const t=(Date.now()-o.t0)/1000;S.esc.n=(S.esc.n||0)+1;S.esc.b=S.esc.b?Math.min(S.esc.b,t):t;S.esc.w=Math.max(S.esc.w||0,t);save();(o.done||exitRoom)(!!popped);setTimeout(()=>toast(pick([`나가시는 데 ${sec(t)} 걸렸어요`,`탈출 성공. ${sec(t)} 만이에요`,'벌써요? 또 오세요'])),120);};if(!sheetOn)return f();if(popped){hideSheet();f();}else closeSheet(f);}
 function adv(popped){const o=out;if(!o)return;if(o.left<=0)return finish(popped);
   if(S.lv>2&&!o.det&&cur.v==='x'&&!o.done&&o.left<=o.n/2){o.det=1;const f=()=>{const y=pick(EXPS.filter(e=>e.id!==cur.id&&e.hell));go({v:'x',id:y.id},1);out=o;o.tap=1;buzz([40,30,40]);toast(`뒤로 가다가 ‘${y.t}’로 나왔어요`);};if(popped){hideSheet();f();}else closeSheet(f);return;}
   if(popped)history.pushState(Object.assign({},cur,{sheet:1}),'');else rage(3);trick();}
