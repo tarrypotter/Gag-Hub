@@ -147,13 +147,13 @@ add('birth','생년월일 뽑기','돌아가는 숫자를 세워서 날짜를 �
 
 add('cannon','소리 크기 대포','길게 눌렀다 놓아서 소리 크기를 맞추세요.','<path d="M4 17l9-9 4 4-9 9zM14 7l3-3M19 13h2M16.500 15.500l1.500 1.500"/>',(el,api)=>{
   let goal=R(20,85),wind=0,pow=0,hold=false,dir=1,fly=null,shots=0;
-  el.innerHTML='<p class="goal"></p><svg class="can" viewBox="0 0 320 150"><path d="M30 128h270" class="ax"/><g class="tk"></g><rect class="tg" y="118" height="20" rx="3"/><g transform="translate(26 126) rotate(-42)"><rect x="-8" y="-9" width="38" height="18" rx="5" class="gun"/></g><circle class="bl" r="7" cx="-20" cy="0"/></svg><div class="pw"><i></i></div><button class="b hot wide hold">길게 누르기</button>';
+  el.innerHTML='<p class="goal"></p><svg class="can" viewBox="0 0 320 150"><path d="M30 128h270" class="ax"/><g class="tk"></g><rect class="tg" y="118" height="20" rx="3"/><g transform="translate(26 126) rotate(-42)"><rect x="-8" y="-9" width="38" height="18" rx="5" class="gun"/></g><circle class="bl" r="7" cx="44" cy="108" opacity="0"/></svg><div class="pw"><i></i></div><button class="b hot wide hold">길게 누르기</button>';
   const X=n=>40+n*2.5,g=el.querySelector('.tk'),bl=el.querySelector('.bl'),pw=el.querySelector('.pw i'),tg=el.querySelector('.tg');for(let i=0;i<=100;i+=20)g.innerHTML+=`<path d="M${X(i)} 124v8"/><text x="${X(i)}" y="146" text-anchor="middle">${i}</text>`;
   const set=()=>{wind=R(-14,14);tg.setAttribute('x',X(goal)-7.5);tg.setAttribute('width',15);el.querySelector('.goal').innerHTML=`<b>${goal}</b>에 맞추기 · 바람 ${wind===0?'없음':(wind>0?'오른쪽':'왼쪽')+' '+Math.abs(wind)}`;api.head(`${shots}번 쐈어요`);};set();
   const b=el.querySelector('.hold');const dn=e=>{e.preventDefault();if(fly||hold)return;hold=true;pow=0;dir=1;},up=()=>{if(!hold)return;hold=false;shots++;fly={t:0,to:clamp(pow+wind,0,104)};};
   b.onpointerdown=dn;b.onpointerup=b.onpointerleave=b.onpointercancel=up;b.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat)dn(e);};b.onkeyup=e=>{if(e.key===' '||e.key==='Enter')up();};
   api.tick(dt=>{if(hold){pow+=dir*dt*62;if(pow>100){pow=100;dir=-1;}if(pow<0){pow=0;dir=1;}}pw.style.width=pow+'%';
-    if(fly){fly.t+=dt/1.1;const t=Math.min(1,fly.t),x0=44;bl.setAttribute('cx',x0+(X(fly.to)-x0)*t);bl.setAttribute('cy',108-Math.sin(t*Math.PI)*92+t*14);
+    if(fly){fly.t+=dt/1.1;const t=Math.min(1,fly.t),x0=44;bl.setAttribute('opacity',1);bl.setAttribute('cx',x0+(X(fly.to)-x0)*t);bl.setAttribute('cy',108-Math.sin(t*Math.PI)*92+t*14);
       if(t>=1){const n=Math.round(fly.to);fly=null;if(Math.abs(n-goal)<=3)return api.win();api.rage(7);api.say(`소리 크기가 ${n}이 됐어요. ${n>goal?'너무 커요':'안 들려요'}`);set();}}});
   el.__shot=()=>{pow=goal-wind;hold=true;up();};
 });

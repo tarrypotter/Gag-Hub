@@ -77,7 +77,7 @@ function drawHome(tab){
   if(tab==='lab'){
     const t=todayX(),dn=S.days[day()],k=streak(),cl=EXPS.filter(e=>S.exp[e.id]&&S.exp[e.id].n).length,left=SECS.filter(s=>!S.visited.includes(s[0])).length;
     h.innerHTML=`<header class="hd"><h1>킹받는 연구소</h1></header>
-    <div class="top2"><button type="button" class="hero" data-a="test">${face(2)}<div><b>인내심 검사</b><span>일곱 가지를 연달아 견디면 판정서가 나옵니다</span></div><i class="stamp">${S.tests[0]?S.tests[0].s+'점':'미검사'}</i></button>
+    <div class="top2"><button type="button" class="hero" data-a="test">${face(2)}<div><b>인내심 검사</b><span>일곱 가지를 견디면 판정서가 나와요</span></div><i class="stamp">${S.tests[0]?S.tests[0].s+'점':'미검사'}</i></button>
     <button type="button" class="today" data-x="${t.id}">${svg(t.ic)}<div><small>오늘의 실험${k?` · ${k}일째 참는 중`:''}</small><b>${t.t}</b></div><em>${dn?'완료':'하기'}</em></button></div>
     <h2 class="h">정말로 끝낼 수 있는 실험 <small>${cl} / ${EXPS.length}</small></h2><div class="xg">${EXPS.map(xCard).join('')}</div>
     <h2 class="h">친구 괴롭히기</h2><button type="button" class="mk" data-a="make">${svg('<path d="M4 5h16v11H9l-5 4zM9 10.500h6"/>')}<div><b>거절할 수 없는 질문 만들기</b><span>'아니요'를 누르려고 하면 도망갑니다. 링크로 보내세요</span></div></button>
