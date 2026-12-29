@@ -9,8 +9,8 @@ const add=(id,t,d,ic,mount)=>LIST.push({id,t,d,ic,mount});
 
 add('phone','전화번호 막대','뒷자리 네 개를 막대로 맞추세요.','<path d="M4 12h16M15 8v8"/><circle cx="9" cy="12" r="3"/>',(el,api)=>{
   const goal=R(1000,9999);let v=R(0,9999),drift=0,vel=0;
-  el.innerHTML=`<p class="goal">맞출 번호 <b>010-4812-${goal}</b></p><div class="huge" data-v></div><input type="range" class="rng" min="0" max="9999" step="1" aria-label="뒷자리"><div class="row4"><button class="b" data-d="-10">10 빼기</button><button class="b" data-d="-1">1 빼기</button><button class="b" data-d="1">1 더하기</button><button class="b" data-d="10">10 더하기</button></div><button class="b hot wide" data-ok>이 번호로 하기</button>`;
-  const r=el.querySelector('input'),o=el.querySelector('[data-v]'),show=()=>{r.value=Math.round(v);o.textContent='010-4812-'+String(Math.round(v)).padStart(4,'0');};show();
+  el.innerHTML=`<p class="goal">맞출 번호 <b>010-0000-${goal}</b></p><div class="huge" data-v></div><input type="range" class="rng" min="0" max="9999" step="1" aria-label="뒷자리"><div class="row4"><button class="b" data-d="-10">10 빼기</button><button class="b" data-d="-1">1 빼기</button><button class="b" data-d="1">1 더하기</button><button class="b" data-d="10">10 더하기</button></div><button class="b hot wide" data-ok>이 번호로 하기</button>`;
+  const r=el.querySelector('input'),o=el.querySelector('[data-v]'),show=()=>{r.value=Math.round(v);o.textContent='010-0000-'+String(Math.round(v)).padStart(4,'0');};show();
   let last=v;r.oninput=()=>{vel=+r.value-last;last=v=+r.value;drift=0;show();};
   r.onchange=()=>{drift=clamp(vel||pick([-3,3]),-9,9)*R(3,7);if(Math.abs(drift)>12){api.rage(4);api.say('막대가 조금 미끄러졌어요');}};
   el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{let d=+b.dataset.d;if(Math.abs(d)===10&&Math.random()<.16){d+=Math.sign(d);api.rage(5);api.say('단추가 헐거워서 하나 더 갔어요');}drift=0;v=clamp(v+d,0,9999);show();});
@@ -22,7 +22,7 @@ add('popup','광고 닫기','화면의 광고를 모두 닫으세요.','<path d=
   const AD=['지금 안 사면 내일 삽니다','축하합니다! 아무 일도 없었습니다','오늘만 이 가격, 매일 오늘','회원님만 모르는 소식','무료 체험 (유료)','당신의 이웃이 이미 닫은 광고','광고 없는 광고를 만나 보세요','1초 만에 부자 되는 법 읽는 데 3시간'];
   el.innerHTML='<div class="ads"></div>';const box=el.firstChild;let left=12,made=0;
   const spawn=()=>{
-    const w=R(170,230),h=R(116,146),a=H(box,`<div class="ad" style="width:${w}px;height:${h}px;left:${R(0,100)/100*Math.max(0,box.clientWidth-w)}px;top:${R(0,100)/100*Math.max(0,box.clientHeight-h)}px"><b>${pick(AD)}</b><button class="fake" type="button">${pick(['자세히 보기','닫기 말고 보기','괜찮아요, 살게요'])}</button><button class="x c${R(0,3)}" type="button" aria-label="닫기">×</button></div>`);
+    const w=R(170,230),h=R(116,146),a=H(box,`<div class="ad" style="width:${w}px;height:${h}px;left:${(made%2+Math.random())/2*Math.max(0,box.clientWidth-w)}px;top:${((made>>1)%2+Math.random())/2*Math.max(0,box.clientHeight-h)}px"><b>${pick(AD)}</b><button class="fake" type="button">${pick(['자세히 보기','닫기 말고 보기','괜찮아요, 살게요'])}</button><button class="x c${R(0,3)}" type="button" aria-label="닫기">×</button></div>`);
     let run=made++%3===2?1:0;const x=a.querySelector('.x');
     x.onclick=e=>{e.stopPropagation();if(run){run--;x.className='x c'+((+x.className.slice(-1)+R(1,3))%4);api.rage(5);api.say('닫기 단추가 자리를 옮겼어요');return;}a.remove();left--;if(left<=0&&!box.children.length)return api.win();if(left>box.children.length)spawn();count();};
     a.querySelector('.fake').onclick=()=>{api.rage(9);left++;spawn();count();api.say('광고를 눌러서 하나가 늘었어요');};
@@ -85,7 +85,7 @@ add('terms','약관 끝까지 읽기','맨 아래까지 내려서 제대로 고�
 
 add('tape','테이프 끝 찾기','돌리다가 끝이 보이면 바로 뜯으세요.','<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="3.500"/><path d="M20.500 12v7"/>',(el,api)=>{
   let a=0,edge=R(60,300),vel=0,ok=0,down=null,shown=0;
-  el.innerHTML='<div class="tape"><svg viewBox="-110 -118 220 236"><path d="M0-116l-9-13h18z" class="mk" transform="translate(0 14)"/><g class="roll"><circle r="92" class="o"/><circle r="70" class="r"/><circle r="50" class="c"/><circle r="38" class="h"/><path d="M-8-91.500L-5-50" class="e"/></g></svg></div><button class="b hot wide" data-r>여기서 뜯기</button>';
+  el.innerHTML='<div class="tape"><svg viewBox="-110 -118 220 236"><path d="M0-95l-10-15h20z" class="mk"/><g class="roll"><circle r="92" class="o"/><circle r="70" class="r"/><circle r="50" class="c"/><circle r="38" class="h"/><path d="M-8-91.500L-5-50" class="e"/></g></svg></div><button class="b hot wide" data-r>여기서 뜯기</button>';
   const g=el.querySelector('.roll'),e=el.querySelector('.e'),box=el.querySelector('.tape'),head=()=>api.head(`뜯은 조각 ${ok} / 3`);head();
   const ang=ev=>{const b=box.getBoundingClientRect();return Math.atan2(ev.clientY-b.top-b.height/2,ev.clientX-b.left-b.width/2)*180/Math.PI;};
   box.onpointerdown=ev=>{down=ang(ev);vel=0;box.setPointerCapture&&box.setPointerCapture(ev.pointerId);};
