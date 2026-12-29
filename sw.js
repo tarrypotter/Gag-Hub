@@ -1,5 +1,5 @@
-/* GAG LAB service worker — offline-first shell */
-const CACHE = 'gaglab-v7';
+/* 킹받는 연구소: 인터넷이 없어도 열리게 */
+const CACHE = 'gaglab-v8';
 const ASSETS = [
   './',
   './index.html',
@@ -8,8 +8,10 @@ const ASSETS = [
   './icon-512.png',
   './apple-touch-icon.png',
   './favicon-32.png',
-  './ux.css',
-  './ux.js'
+  './lab.css?v=8',
+  './gags.js?v=8',
+  './exp.js?v=8',
+  './lab.js?v=8'
 ];
 
 self.addEventListener('install', (e) => {

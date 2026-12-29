@@ -1,17 +1,21 @@
 {
-  "name": "킹받는 연구소 · GAG LAB",
-  "short_name": "GAG LAB",
-  "description": "눌러도 열받는 인터랙티브 개그 100종. 모든 것은 정상적으로 고장났습니다.",
+  "name": "킹받는 연구소",
+  "short_name": "킹받는 연구소",
+  "description": "눌러도 소용없는 서류 100장과 정말로 끝낼 수 있는 실험 12가지.",
   "id": "./",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
-  "orientation": "portrait",
-  "background_color": "#080d1c",
-  "theme_color": "#0c1229",
+  "orientation": "any",
+  "background_color": "#f3efe4",
+  "theme_color": "#f3efe4",
   "lang": "ko-KR",
   "categories": ["entertainment", "games", "humor"],
+  "shortcuts": [
+    { "name": "서류함", "url": "./index.html?tab=files", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "판정서", "url": "./index.html?tab=me", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ],
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

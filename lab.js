@@ -170,7 +170,7 @@ function testEnd(){const g=grade(test.s);q('#gags').hidden=true;q('#exp').hidden
 
 /* ---------- 판정서 그림 ---------- */
 async function card(){
-  const t=S.tests[0];if(!t)return;const g=grade(t.s);try{await document.fonts.load('80px "Black Han Sans"','가');}catch(e){}
+  const t=S.tests[0];if(!t)return;const g=grade(t.s);try{const w='인내심판정서킹받음확인0123456789 '+g[1];await Promise.all([document.fonts.load('80px "Black Han Sans"',w),document.fonts.load('600 40px "SUIT Variable"',w)]);}catch(e){}
   const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d'),F='"SUIT Variable",SUIT,sans-serif',D='"Black Han Sans",'+F;
   x.fillStyle='#f6f1e4';x.fillRect(0,0,1080,1350);x.strokeStyle='#23304d';x.lineWidth=6;x.strokeRect(54,54,972,1242);x.lineWidth=2;x.strokeRect(70,70,940,1210);
   x.fillStyle='#23304d';x.textAlign='center';x.font='88px '+D;x.fillText('인내심 판정서',540,220);x.font='600 34px '+F;x.fillText('킹받는 연구소',540,282);
