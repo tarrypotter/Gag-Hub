@@ -128,7 +128,7 @@ add('wire','전선 통과','공을 끌어서 끝까지. 벽에 닿으면 처음�
   const s=el.querySelector('svg'),wl=el.querySelector('.wl'),ball=el.querySelector('.wb'),end=el.querySelector('.wg');
   const load=()=>{const p=MAP[n];seg=[];tot=0;for(let i=1;i<p.length;i++){const l=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);seg.push([p[i-1],p[i],tot,l]);tot+=l;}end.setAttribute('cx',p[p.length-1][0]);end.setAttribute('cy',p[p.length-1][1]);reset();api.head(`${n+1} / 3번째 전선`);paint();};
   const reset=()=>{[x,y]=MAP[n][0];drag=null;pos();},pos=()=>{ball.setAttribute('cx',x);ball.setAttribute('cy',y);};
-  const width=d=>{const k=d/tot;let w=W0-(k>.72?10:k>.4?4:0);if(api.lv&&k>.72)w-=2+Math.sin(t*2.6)*[0,2.5,4][api.lv];return w;};
+  const width=d=>{const k=d/tot;let w=W0-(k>.72?[8,8,6][api.lv]:k>.4?4:0);if(api.lv&&k>.72)w-=1+Math.sin(t*2.6)*[0,2,2.5][api.lv];return w;};
   const paint=()=>{let h='';for(const[a,b,d,l]of seg){const c=Math.max(1,Math.round(l/40));for(let i=0;i<c;i++){const p=i/c,q=(i+1)/c;h+=`<path d="M${a[0]+(b[0]-a[0])*p} ${a[1]+(b[1]-a[1])*p}L${a[0]+(b[0]-a[0])*q} ${a[1]+(b[1]-a[1])*q}" stroke-width="${width(d+l*(p+q)/2).toFixed(1)}"/>`;}}wl.innerHTML=h;};
   const near=(px,py)=>{let m=1e9,at=0;for(const[a,b,d,l]of seg){const u=clamp(((px-a[0])*(b[0]-a[0])+(py-a[1])*(b[1]-a[1]))/(l*l),0,1),q=Math.hypot(px-a[0]-(b[0]-a[0])*u,py-a[1]-(b[1]-a[1])*u);if(q<m-.01){m=q;at=d+l*u;}}return[m,at];};
   const P=e=>{const b=s.getBoundingClientRect();return[(e.clientX-b.left)/b.width*300,(e.clientY-b.top)/b.height*300];};
@@ -153,7 +153,7 @@ add('count','백까지 세기','시키는 대로만 하세요. 틀리면 0부터
     else if(r<.94){const s=shuf([0,1]),w=pick([0,1]);c={t:w?'큰 단추를 누르세요':'작은 단추를 누르세요',b:['이것','이것'],ok:s.indexOf(w),k:1,size:s};}
     else c={t:`${n+1} 다음 숫자를 누르세요`,b:null,ok:0,k:1};
     if(!c.b){const a=n+2;c.b=shuf([a,a-1]);c.ok=c.b.indexOf(a);}
-    q.textContent=c.t;q.classList.toggle('no',c.ok<0);bs.innerHTML=c.b.map((t,i)=>`<button type="button" class="b ${c.col?c.col[i]:c.b.length===1?'hot':''} ${c.size?(c.size[i]?'lg':'sm2'):''}" data-i="${i}">${t}</button>`).join('');left=c.max=c.ok<0?1.1:T();api.head(`${n} / ${N}`);o.textContent=n;};
+    q.textContent=c.t;q.classList.toggle('no',c.ok<0);bs.innerHTML=c.b.map((t,i)=>`<button type="button" class="b ${c.col?c.col[i]:c.b.length===1?'hot':''} ${c.size?(c.size[i]?'lg':'sm2'):''}" data-i="${i}">${t}</button>`).join('');left=c.max=n?(c.ok<0?1.1:T()):1e6;api.head(`${n} / ${N}`);o.textContent=n;};
   const ok=()=>{n++;if(n>=N){o.textContent=N;return api.win();}if(n===N-1)api.say('하나 남았어요. 긴장하지 마세요');else if(n%25===0)api.say(`${n}. 여기서 틀리면 정말 아깝겠네요`);deal();};
   const bad=m=>{const w=n;n=api.lv?0:Math.max(0,n-10);api.fail(w>N*.8?`${w}까지 셌는데요. ${m}`:m,5+w*.22);deal();};
   bs.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-i]');if(!b)return;if(e.cancelable)e.preventDefault();tap(+b.dataset.i);});bs.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b&&e.detail===0)tap(+b.dataset.i);});
@@ -163,7 +163,7 @@ add('count','백까지 세기','시키는 대로만 하세요. 틀리면 0부터
 });
 
 add('ten','정확히 10초','10초라고 생각할 때 멈추세요. 3초부터는 안 보여 드려요.','<circle cx="12" cy="13" r="7.500"/><path d="M12 9v4l2.500 2M9.500 2.500h5"/>',(el,api)=>{
-  const tol=[.15,.08,.05][api.lv],need=api.lv===2?2:1;let on=false,t=0,ok=0,near=0;el.innerHTML='<div class="huge" data-t>0.00</div><p class="goal"></p><button class="b hot wide tall">시작</button>';
+  const tol=[.15,.1,.08][api.lv],need=api.lv===2?2:1;let on=false,t=0,ok=0,near=0;el.innerHTML='<div class="huge" data-t>0.00</div><p class="goal"></p><button class="b hot wide tall">시작</button>';
   const o=el.querySelector('[data-t]'),g=el.querySelector('.goal'),b=el.querySelector('button');g.innerHTML=`허용 오차 <b>${tol.toFixed(2)}초</b>`;api.head(need>1?`두 번 연달아 (${ok}번 맞음)`:'한 번만 맞추면 돼요');
   const stop=()=>{on=false;b.textContent='다시';o.textContent=t.toFixed(2);const d=t-10,a=Math.abs(d);if(a<=tol){ok++;api.head(`두 번 연달아 (${ok}번 맞음)`);if(ok>=need)return api.win();return api.say('맞았어요. 우연이 아닌지 한 번 더요');}
     ok=0;if(a<.3)near++;api.fail(a<.2?`${a.toFixed(2)}초 차이예요. 눈 한 번 깜빡할 시간이에요`:a<.6?(d>0?'조금만 빨리 누르지 그러셨어요':'조금만 더 참지 그러셨어요'):d>0?`${t.toFixed(1)}초예요. 주무셨나요?`:`${t.toFixed(1)}초예요. 급한 일 있으세요?`,a<.3?11:6);api.head(need>1?'두 번 연달아 (0번 맞음)':`아깝게 놓친 횟수 ${near}`);};
