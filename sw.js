@@ -1,5 +1,5 @@
 /* 킹받는 연구소: 인터넷이 없어도 열리게 */
-const CACHE = 'gaglab-v15';
+const CACHE = 'gaglab-v16';
 const ASSETS = [
   './',
   './index.html',
